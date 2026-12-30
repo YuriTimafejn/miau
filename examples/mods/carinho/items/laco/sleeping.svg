@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200">
+  <g style="fill: var(--dye-main)">
+    <path class="outline" d="M100 106 L85 98 C82 103 83 112 87 116 Z"/>
+    <path class="outline" d="M100 106 L116 102 C119 108 117 117 112 120 Z"/>
+    <circle class="outline" cx="100" cy="107" r="5"/>
+  </g>
+</svg>

@@ -2,6 +2,7 @@
 
 import { dress, loadCat, paint } from "./art.js";
 import { colorPicker, element } from "./dom.js";
+import { createModList } from "./mod-list.js";
 import { createWardrobe } from "./wardrobe.js";
 
 const FUR_COLORS = [
@@ -38,6 +39,7 @@ const PARTS = [
 
 let cat;
 let wardrobe;
+let latest;
 let look;
 let custom;
 const refreshers = [];
@@ -54,6 +56,7 @@ function show(view) {
   paint(cat, view);
   dress(cat, view);
   wardrobe.show(view);
+  latest = view;
   refreshers.forEach((refresh) => refresh());
 }
 
@@ -128,6 +131,28 @@ function coatButton(label, choose) {
   return button;
 }
 
+async function loadWardrobe() {
+  wardrobe = createWardrobe(await window.__TAURI__.core.invoke("list_items"), send);
+  document.getElementById("clothes").replaceChildren(...wardrobe.nodes);
+  if (latest) wardrobe.show(latest);
+}
+
+// Turning a mod on or off changes the items, and a failed mod shows why.
+async function loadMods() {
+  const list = await window.__TAURI__.core.invoke("list_mods");
+  document.getElementById("mods").replaceChildren(...createModList(list, toggleMod));
+}
+
+async function toggleMod(id, enabled) {
+  try {
+    await window.__TAURI__.core.invoke("set_mod", { id, enabled });
+    await loadWardrobe();
+    await loadMods();
+  } catch (error) {
+    report(error);
+  }
+}
+
 async function start() {
   const { core, event } = window.__TAURI__;
   cat = await loadCat(document.getElementById("preview"));
@@ -137,8 +162,9 @@ async function start() {
     coatButton("Personalizado", () => custom),
   );
   document.getElementById("parts").append(...PARTS.map(partSection));
-  wardrobe = createWardrobe(await core.invoke("list_items"), send);
-  document.getElementById("clothes").append(...wardrobe.nodes);
+  await loadWardrobe();
+  await loadMods();
+  await event.listen("mods", () => loadWardrobe().then(loadMods).catch(report));
   await event.listen("settings", ({ payload }) => show(payload));
   show(await core.invoke("current_settings"));
 }

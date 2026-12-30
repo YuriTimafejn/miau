@@ -1,4 +1,4 @@
-# Como criar roupinhas e acessórios
+# Como criar roupinhas, acessórios, teclados e mouses
 
 Um item é uma pasta. O nome da pasta é o identificador: letras minúsculas, números e hífen.
 
@@ -12,7 +12,7 @@ meu-chapeu/
 Copie a pasta para a pasta `items` do Miau e reabra a janela de personalização. A janela mostra
 o caminho dessa pasta e o motivo quando um item é recusado.
 
-Os quatro itens do app, em [`items/`](../items), usam este formato. Comece por um deles.
+Os itens do app, em [`items/`](../items), usam este formato. Comece por um deles.
 
 ## item.json
 
@@ -24,7 +24,11 @@ Os quatro itens do app, em [`items/`](../items), usam este formato. Comece por u
 }
 ```
 
-- `slot`: `head`, `face`, `neck` ou `body`. O gato usa um item em cada lugar.
+- `slot`: `head`, `face`, `neck`, `body`, `keyboard` ou `mouse`. O gato usa um item em cada lugar.
+- `keyboard` e `mouse` substituem o desenho padrão. Eles usam somente `awake.svg`, porque são iguais
+  com o gato dormindo. Para acender algo numa tecla ou num clique, dê a uma forma
+  `class="light-left"` ou `class="light-right"`. As luzes do desenho padrão somem junto com ele.
+- O teclado padrão ocupa `x=22 y=156`, com 154 × 36. O mouse padrão ocupa `x=194 y=158`, com 27 × 36.
 - `colors`: opcional. O desenho lê cada cor como `var(--dye-chave)`, por exemplo
   `style="fill: var(--dye-main)"`.
 - Um identificador já usado é recusado. Assim uma pasta não substitui um item do app.
@@ -39,7 +43,7 @@ O app aceita somente formas:
 
 - Elementos: `g`, `path`, `circle`, `ellipse`, `rect`, `line`, `polyline`, `polygon`.
 - Atributos: geometria, `transform`, `fill`, `stroke` e variações, `opacity`, `style`.
-- `class="outline"` dá o mesmo contorno do gato.
+- `class="outline"` dá o mesmo contorno do gato. `light-left` e `light-right` são as luzes.
 
 Script, estilo, imagem, texto, degradê ou link recusam o item inteiro. Converta texto em caminho.
 Dentro de `style`, valem somente as propriedades de pintura (`fill`, `stroke`, `opacity`).

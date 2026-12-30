@@ -13,7 +13,7 @@ Gato de mesa que digita junto com você. Windows, macOS e Linux (X11).
 
 ## Testes
 
-    cargo test -p miau-core
+    cargo test -p miau-core -p miau-host
     npm test
 
 ## Uso
@@ -23,7 +23,8 @@ Gato de mesa que digita junto com você. Windows, macOS e Linux (X11).
 - Clique com o botão direito, ou no ícone da bandeja, para abrir o menu.
 - Em "Personalizar gato…", escolha a cor e o padrão de cada parte. "Personalizado" volta à sua última pintura.
 - Na mesma janela, vista o gato com gorro, óculos, gravata e suéter, e pinte cada peça.
-- Para criar itens, veja [docs/items.md](docs/items.md).
+- Para criar itens, veja [docs/items.md](docs/items.md). Teclado e mouse também são itens.
+- Os mods são ligados na mesma janela. Para criar um, veja [docs/mods.md](docs/mods.md).
 - Com "Clique atravessa" ligado, use a bandeja para desligar.
 - O gato usa o mouse dele quando você usa o seu, e deita no teclado após 30 s sem uso.
 - As opções e a posição ficam em `settings.json`, na pasta de configuração do app.
@@ -33,7 +34,9 @@ Gato de mesa que digita junto com você. Windows, macOS e Linux (X11).
 - `core/`: comportamento do gato, sem janela nem sistema operacional.
 - `src-tauri/`: janela, leitura de teclado e mouse.
 - `src/art/cat.svg`: a arte. A designer edita este arquivo e mantém os `id` das camadas e os grupos `wear`.
-- `items/`: as roupinhas e os acessórios do app.
+- `items/`: as roupinhas, os acessórios, o teclado e o mouse do app.
+- `host/`: roda a lógica dos mods, isolada.
+- `examples/mods/`: mods de exemplo.
 
 ## Licença
 

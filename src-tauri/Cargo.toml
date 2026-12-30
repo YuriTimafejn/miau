@@ -13,7 +13,9 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
 miau-core = { path = "../core" }
+miau-host = { version = "0.1.0", path = "../host" }
 rdev = "0.5"
 serde = { version = "1", features = ["derive"] }
 tauri = { version = "2", features = ["macos-private-api", "tray-icon"] }

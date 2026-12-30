@@ -56,8 +56,8 @@ const ATTRIBUTES: [&str; 27] = [
     "stroke-dasharray",
     "stroke-opacity",
 ];
-/// The only class of the cat art that an item can use.
-const OUTLINE: &str = "outline";
+/// The classes of the cat art that an item can use. The lights show only on a tap or a click.
+const CLASSES: [&str; 3] = ["outline", "light-left", "light-right"];
 
 /// The inside of the `<svg>` of `source`.
 pub(crate) fn sanitize(source: &str) -> Result<String, ItemError> {
@@ -119,8 +119,14 @@ fn write_element(node: Node<'_, '_>, depth: usize, markup: &mut String) -> Resul
 fn write_attributes(node: Node<'_, '_>, markup: &mut String) -> Result<(), ItemError> {
     for attribute in node.attributes().filter(|one| one.namespace().is_none()) {
         let (name, value) = (attribute.name(), attribute.value());
-        if name == "class" && value.split_whitespace().any(|class| class == OUTLINE) {
-            markup.push_str(&format!(r#" class="{OUTLINE}""#));
+        if name == "class" {
+            let kept: Vec<&str> = value
+                .split_whitespace()
+                .filter(|class| CLASSES.contains(class))
+                .collect();
+            if !kept.is_empty() {
+                markup.push_str(&format!(r#" class="{}""#, kept.join(" ")));
+            }
         }
         if !ATTRIBUTES.contains(&name) {
             continue;

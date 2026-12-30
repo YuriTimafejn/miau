@@ -1,0 +1,283 @@
+//! What a mod can know and what it can ask for. A mod never learns which keys were typed.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use serde::{Deserialize, Serialize};
+
+use crate::cat::{Button, Hand, Reaction};
+use crate::item::{Slot, is_plain_name};
+
+/// The version of events and commands. It grows when a mod may need the new ones.
+const API: u32 = 1;
+const MAX_COMMANDS: usize = 8;
+const MAX_BALLOON_CHARS: usize = 80;
+
+/// What a mod is told. It is sent as JSON, such as `{"kind":"tap","hand":"left"}`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ModEvent {
+    /// The mod was just turned on, or the app opened with it on.
+    Start,
+    Tap {
+        hand: Hand,
+    },
+    Click {
+        button: Button,
+    },
+    Petted,
+    Sleep,
+    Wake,
+    /// Once a minute, with the local time.
+    Minute {
+        hour: u8,
+        minute: u8,
+    },
+}
+
+impl ModEvent {
+    /// Where the pointer goes is not told.
+    pub fn from_reaction(reaction: Reaction) -> Option<Self> {
+        match reaction {
+            Reaction::Tap(hand) => Some(ModEvent::Tap { hand }),
+            Reaction::Click(button) => Some(ModEvent::Click { button }),
+            Reaction::Petted => Some(ModEvent::Petted),
+            Reaction::FallAsleep => Some(ModEvent::Sleep),
+            Reaction::WakeUp => Some(ModEvent::Wake),
+            Reaction::MouseMoved(_) | Reaction::Looked(_) => None,
+        }
+    }
+}
+
+/// What a mod asks the cat to do. Item names are those of the mod's own `items` folder.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum ModCommand {
+    Say { text: String },
+    Hearts,
+    Wear { item: String },
+    TakeOff { item: String },
+    Sleep,
+    Wake,
+}
+
+/// The reply of a mod: a JSON list of commands, or nothing.
+/// Item names come back as full ids, so a mod reaches only its own items.
+pub fn parse_commands(mod_id: &str, reply: &str) -> Result<Vec<ModCommand>, String> {
+    if reply.trim().is_empty() {
+        return Ok(Vec::new());
+    }
+    let commands: Vec<ModCommand> =
+        serde_json::from_str(reply).map_err(|error| format!("resposta inválida: {error}"))?;
+    if commands.len() > MAX_COMMANDS {
+        return Err(format!("mais de {MAX_COMMANDS} pedidos de uma vez"));
+    }
+    commands
+        .into_iter()
+        .map(|command| command.checked(mod_id))
+        .collect()
+}
+
+impl ModCommand {
+    fn checked(self, mod_id: &str) -> Result<Self, String> {
+        let own = |item: String| {
+            if !is_plain_name(&item) {
+                return Err(format!("nome de item inválido: {item:?}"));
+            }
+            Ok(format!("{mod_id}/{item}"))
+        };
+        Ok(match self {
+            ModCommand::Say { text } => ModCommand::Say {
+                text: balloon(&text),
+            },
+            ModCommand::Wear { item } => ModCommand::Wear { item: own(item)? },
+            ModCommand::TakeOff { item } => ModCommand::TakeOff { item: own(item)? },
+            other => other,
+        })
+    }
+}
+
+fn balloon(text: &str) -> String {
+    let plain = text.replace(char::is_control, " ");
+    plain.trim().chars().take(MAX_BALLOON_CHARS).collect()
+}
+
+/// The `mod.json` of a mod folder.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ModManifest {
+    pub api: u32,
+    pub name: String,
+    #[serde(default)]
+    pub author: String,
+    #[serde(default)]
+    pub description: String,
+}
+
+impl ModManifest {
+    pub fn parse(mod_id: &str, text: &str) -> Result<Self, String> {
+        if !is_plain_name(mod_id) {
+            return Err("o nome da pasta deve ter só letras minúsculas, números e hífen".into());
+        }
+        let manifest: ModManifest =
+            serde_json::from_str(text).map_err(|error| format!("mod.json inválido: {error}"))?;
+        if manifest.api > API {
+            return Err("este mod é de uma versão mais nova: atualize o Miau".into());
+        }
+        Ok(manifest)
+    }
+}
+
+/// What mods put on for now, oldest first. It is not saved and does not change the choice of the
+/// person: the newest item of a slot is seen.
+#[derive(Debug, Default)]
+pub struct Lent(Vec<(Slot, String)>);
+
+impl Lent {
+    /// `item` is a full id, `mod/item`. Each mod has one item per slot. True if it changed.
+    pub fn wear(&mut self, slot: Slot, item: String) -> bool {
+        let before = self.by_slot();
+        let owner = owner_of(&item);
+        self.0
+            .retain(|(used, worn)| *used != slot || owner_of(worn) != owner);
+        self.0.push((slot, item));
+        self.by_slot() != before
+    }
+
+    /// True if it changed.
+    pub fn take_off(&mut self, item: &str) -> bool {
+        let count = self.0.len();
+        self.0.retain(|(_, worn)| worn != item);
+        self.0.len() != count
+    }
+
+    /// Drops the items of the mods that are not in `enabled`.
+    pub fn keep_only(&mut self, enabled: &BTreeSet<String>) {
+        self.0.retain(|(_, item)| enabled.contains(owner_of(item)));
+    }
+
+    pub fn by_slot(&self) -> BTreeMap<Slot, String> {
+        self.0.iter().cloned().collect()
+    }
+}
+
+fn owner_of(item: &str) -> &str {
+    item.split_once('/').map_or("", |(owner, _)| owner)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::cat::{Button, Hand, Offset, Reaction};
+
+    fn commands(reply: &str) -> Vec<ModCommand> {
+        parse_commands("party", reply).unwrap()
+    }
+
+    #[test]
+    fn a_tap_tells_only_the_hand() {
+        let event = ModEvent::from_reaction(Reaction::Tap(Hand::Left)).unwrap();
+        let json = serde_json::to_string(&event).unwrap();
+        assert_eq!(json, r#"{"kind":"tap","hand":"left"}"#);
+    }
+
+    #[test]
+    fn pointer_movement_is_not_told() {
+        let offset = Offset { x: 1, y: 1 };
+        for reaction in [Reaction::MouseMoved(offset), Reaction::Looked(offset)] {
+            assert_eq!(ModEvent::from_reaction(reaction), None);
+        }
+        assert!(ModEvent::from_reaction(Reaction::Click(Button::Right)).is_some());
+    }
+
+    #[test]
+    fn a_mod_can_only_name_its_own_items() {
+        assert_eq!(
+            commands(r#"[{"kind":"wear","item":"bow"}]"#),
+            vec![ModCommand::Wear {
+                item: "party/bow".into()
+            }]
+        );
+        for item in ["other/bow", "../bow", ""] {
+            let reply = format!(r#"[{{"kind":"wear","item":"{item}"}}]"#);
+            assert!(parse_commands("party", &reply).is_err(), "{item}");
+        }
+    }
+
+    #[test]
+    fn a_balloon_is_short_and_plain() {
+        let long = "a".repeat(200);
+        let reply = format!(r#"[{{"kind":"say","text":"  oi\\n\\u0007{long}"}}]"#);
+        let ModCommand::Say { text } = &commands(&reply)[0] else {
+            panic!("not a balloon");
+        };
+        assert!(text.starts_with("oi"), "{text:?}");
+        assert_eq!(text.chars().count(), 80);
+        assert!(!text.chars().any(char::is_control));
+    }
+
+    #[test]
+    fn silence_asks_for_nothing() {
+        assert!(commands("").is_empty());
+        assert!(commands("[]").is_empty());
+    }
+
+    #[test]
+    fn refuses_unknown_or_too_many_requests() {
+        let many = format!("[{}]", [r#"{"kind":"hearts"}"#; 9].join(","));
+        for reply in ["{}", r#"[{"kind":"format_disk"}]"#, "nonsense", &many] {
+            assert!(parse_commands("party", reply).is_err(), "{reply}");
+        }
+    }
+
+    #[test]
+    fn reads_the_manifest() {
+        let manifest =
+            ModManifest::parse("party", r#"{"api":1,"name":"Festa","description":"d"}"#).unwrap();
+        assert_eq!(
+            (manifest.name.as_str(), manifest.author.as_str()),
+            ("Festa", "")
+        );
+        assert!(ModManifest::parse("Bad Name", r#"{"api":1,"name":"x"}"#).is_err());
+        assert!(ModManifest::parse("party", r#"{"api":1}"#).is_err());
+        assert!(ModManifest::parse("party", r#"{"name":"x"}"#).is_err());
+    }
+
+    #[test]
+    fn asks_to_update_for_a_newer_mod() {
+        let error = ModManifest::parse("party", r#"{"api":2,"name":"x"}"#).unwrap_err();
+        assert!(error.contains("atualize"), "{error}");
+    }
+
+    fn worn(lent: &Lent) -> Option<String> {
+        lent.by_slot().remove(&Slot::Head)
+    }
+
+    #[test]
+    fn taking_off_brings_back_the_item_of_the_other_mod() {
+        let mut lent = Lent::default();
+        assert!(lent.wear(Slot::Head, "one/hat".into()));
+        assert!(lent.wear(Slot::Head, "two/hat".into()));
+        assert_eq!(worn(&lent).as_deref(), Some("two/hat"));
+        assert!(lent.take_off("two/hat"));
+        assert_eq!(worn(&lent).as_deref(), Some("one/hat"));
+    }
+
+    #[test]
+    fn says_when_nothing_changed() {
+        let mut lent = Lent::default();
+        lent.wear(Slot::Head, "one/hat".into());
+        assert!(!lent.wear(Slot::Head, "one/hat".into()));
+        assert!(!lent.take_off("one/other"));
+    }
+
+    #[test]
+    fn a_mod_has_one_item_per_slot_and_loses_all_when_turned_off() {
+        let mut lent = Lent::default();
+        lent.wear(Slot::Head, "one/hat".into());
+        lent.wear(Slot::Head, "one/crown".into());
+        assert!(lent.take_off("one/crown"));
+        assert_eq!(worn(&lent), None);
+        lent.wear(Slot::Head, "one/hat".into());
+        lent.keep_only(&BTreeSet::new());
+        assert_eq!(worn(&lent), None);
+    }
+}

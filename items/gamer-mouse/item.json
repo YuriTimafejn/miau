@@ -1,0 +1,8 @@
+{
+  "name": "Mouse gamer",
+  "slot": "mouse",
+  "colors": [
+    { "key": "body", "label": "Corpo", "default": "#35323d" },
+    { "key": "light", "label": "Luz", "default": "#5ee6c4" }
+  ]
+}

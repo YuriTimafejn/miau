@@ -5,22 +5,30 @@ use crate::item::ItemFiles;
 /// Read from `items/` when the app is compiled.
 macro_rules! built_in {
     ($id:literal) => {
+        built_in!(
+            $id,
+            Some(include_str!(concat!("../../items/", $id, "/sleeping.svg")))
+        )
+    };
+    ($id:literal, $sleeping:expr) => {
         (
             $id,
             ItemFiles {
                 manifest: include_str!(concat!("../../items/", $id, "/item.json")),
                 awake: include_str!(concat!("../../items/", $id, "/awake.svg")),
-                sleeping: Some(include_str!(concat!("../../items/", $id, "/sleeping.svg"))),
+                sleeping: $sleeping,
             },
         )
     };
 }
 
 /// Each id with the files of its folder.
-pub const BUILT_IN_ITEMS: [(&str, ItemFiles<'static>); 4] = [
+pub const BUILT_IN_ITEMS: [(&str, ItemFiles<'static>); 6] = [
     built_in!("beanie"),
     built_in!("bow-tie"),
+    built_in!("gamer-mouse", None),
     built_in!("glasses"),
+    built_in!("mechanical-keyboard", None),
     built_in!("sweater"),
 ];
 
@@ -52,10 +60,22 @@ mod tests {
     #[test]
     fn the_cat_has_a_place_for_every_slot_and_pose() {
         let art = fs::read_to_string(project("src/art/cat.svg")).unwrap();
-        for slot in [Slot::Head, Slot::Face, Slot::Neck, Slot::Body] {
+        for slot in [
+            Slot::Head,
+            Slot::Face,
+            Slot::Neck,
+            Slot::Body,
+            Slot::Keyboard,
+            Slot::Mouse,
+        ] {
             let name = serde_json::to_value(slot).unwrap();
             let name = name.as_str().unwrap();
-            for pose in ["awake", "sleeping"] {
+            // The keyboard and the mouse look the same while the cat sleeps.
+            let poses: &[&str] = match slot {
+                Slot::Keyboard | Slot::Mouse => &["awake"],
+                _ => &["awake", "sleeping"],
+            };
+            for pose in poses {
                 let anchor = format!(r#"data-slot="{name}" data-pose="{pose}""#);
                 assert!(art.contains(&anchor), "{anchor}");
             }
