@@ -1,0 +1,227 @@
+//! What the person chose in the menu, and how it survives a restart.
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Size {
+    Small,
+    #[default]
+    Medium,
+    Large,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Opacity {
+    #[default]
+    Full,
+    ThreeQuarters,
+    Half,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Style {
+    #[default]
+    Vector,
+    Pixel,
+}
+
+/// One menu entry that changes the settings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Choice {
+    Size(Size),
+    Opacity(Opacity),
+    Style(Style),
+    ClickThrough,
+    Visible,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Area {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Settings {
+    pub size: Size,
+    pub opacity: Opacity,
+    pub style: Style,
+    pub click_through: bool,
+    /// Top left corner of the window, in screen pixels.
+    pub position: Option<(i32, i32)>,
+    /// Not saved: a cat that starts hidden looks like a broken app.
+    #[serde(skip_deserializing)]
+    pub visible: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            size: Size::default(),
+            opacity: Opacity::default(),
+            style: Style::default(),
+            click_through: false,
+            position: None,
+            visible: true,
+        }
+    }
+}
+
+impl Size {
+    /// Multiplier over the size of the art.
+    pub fn scale(self) -> f64 {
+        match self {
+            Size::Small => 0.75,
+            Size::Medium => 1.0,
+            Size::Large => 1.5,
+        }
+    }
+}
+
+/// How much of the window, in each direction, must stay on a screen to be grabbed.
+const GRAB_PIXELS: i64 = 40;
+
+impl Settings {
+    pub fn from_json(text: &str) -> Result<Self, serde_json::Error> {
+        serde_json::from_str(text)
+    }
+
+    pub fn to_json(&self) -> Result<String, serde_json::Error> {
+        serde_json::to_string_pretty(self)
+    }
+
+    pub fn apply(&mut self, choice: Choice) {
+        match choice {
+            Choice::Size(size) => self.size = size,
+            Choice::Opacity(opacity) => self.opacity = opacity,
+            Choice::Style(style) => self.style = style,
+            Choice::ClickThrough => self.click_through = !self.click_through,
+            Choice::Visible => self.visible = !self.visible,
+        }
+    }
+
+    pub fn is_selected(&self, choice: Choice) -> bool {
+        match choice {
+            Choice::Size(size) => self.size == size,
+            Choice::Opacity(opacity) => self.opacity == opacity,
+            Choice::Style(style) => self.style == style,
+            Choice::ClickThrough => self.click_through,
+            Choice::Visible => self.visible,
+        }
+    }
+
+    /// The saved position, when enough of the window is still on some screen to grab it.
+    pub fn reachable_position(&self, window: (u32, u32), screens: &[Area]) -> Option<(i32, i32)> {
+        let position = self.position?;
+        let overlap = |start: i32, length: u32, screen_start: i32, screen_length: u32| {
+            let end = i64::from(start) + i64::from(length);
+            let screen_end = i64::from(screen_start) + i64::from(screen_length);
+            end.min(screen_end) - i64::from(start.max(screen_start))
+        };
+        let reachable = screens.iter().any(|screen| {
+            overlap(position.0, window.0, screen.x, screen.width) >= GRAB_PIXELS
+                && overlap(position.1, window.1, screen.y, screen.height) >= GRAB_PIXELS
+        });
+        reachable.then_some(position)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SCREEN: Area = Area {
+        x: 0,
+        y: 0,
+        width: 1920,
+        height: 1080,
+    };
+
+    fn at_position(position: (i32, i32)) -> Settings {
+        Settings {
+            position: Some(position),
+            ..Settings::default()
+        }
+    }
+
+    #[test]
+    fn a_choice_becomes_the_selected_one() {
+        let mut settings = Settings::default();
+        let cases = [
+            (Choice::Size(Size::Large), Choice::Size(Size::Medium)),
+            (
+                Choice::Opacity(Opacity::Half),
+                Choice::Opacity(Opacity::Full),
+            ),
+            (Choice::Style(Style::Pixel), Choice::Style(Style::Vector)),
+        ];
+        for (new, old) in cases {
+            settings.apply(new);
+            assert!(settings.is_selected(new), "{new:?}");
+            assert!(!settings.is_selected(old), "{old:?}");
+        }
+    }
+
+    #[test]
+    fn switches_flip_on_each_choice() {
+        let mut settings = Settings::default();
+        assert!(settings.is_selected(Choice::Visible));
+        assert!(!settings.is_selected(Choice::ClickThrough));
+        settings.apply(Choice::Visible);
+        settings.apply(Choice::ClickThrough);
+        assert!(!settings.is_selected(Choice::Visible));
+        assert!(settings.is_selected(Choice::ClickThrough));
+    }
+
+    #[test]
+    fn survives_a_save_and_load() {
+        let mut settings = at_position((10, 20));
+        settings.apply(Choice::Size(Size::Small));
+        settings.apply(Choice::ClickThrough);
+        let text = settings.to_json().unwrap();
+        assert_eq!(Settings::from_json(&text).unwrap(), settings);
+    }
+
+    #[test]
+    fn a_hidden_cat_comes_back_visible() {
+        let mut settings = Settings::default();
+        settings.apply(Choice::Visible);
+        let text = settings.to_json().unwrap();
+        assert!(Settings::from_json(&text).unwrap().visible);
+    }
+
+    #[test]
+    fn missing_fields_take_the_default() {
+        let settings = Settings::from_json(r#"{"style":"pixel"}"#).unwrap();
+        assert_eq!(settings.style, Style::Pixel);
+        assert_eq!(settings.size, Size::Medium);
+    }
+
+    #[test]
+    fn a_broken_file_is_an_error() {
+        assert!(Settings::from_json("not json").is_err());
+    }
+
+    #[test]
+    fn keeps_a_position_that_is_on_a_screen() {
+        let settings = at_position((100, 100));
+        assert_eq!(
+            settings.reachable_position((240, 200), &[SCREEN]),
+            Some((100, 100))
+        );
+    }
+
+    #[test]
+    fn forgets_a_position_left_on_an_unplugged_screen() {
+        for position in [(2500, 100), (-230, 100), (100, 1070)] {
+            let settings = at_position(position);
+            assert_eq!(settings.reachable_position((240, 200), &[SCREEN]), None);
+        }
+    }
+}

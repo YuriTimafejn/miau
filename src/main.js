@@ -1,13 +1,19 @@
+import { createPetting } from "./petting.js";
 import { drawPixelated } from "./pixel.js";
 
 const TAP_MILLISECONDS = 110;
 const BREATH_MILLISECONDS = 1200;
-const STYLE_KEY = "miau.style";
+const PETTING_MILLISECONDS = 700;
 
 const stage = document.getElementById("stage");
 const vector = document.getElementById("vector");
 const canvas = document.getElementById("pixel");
 const releaseTimers = {};
+const OPACITIES = { full: 1, three_quarters: 0.75, half: 0.5 };
+let pixelStyle = false;
+let visible = true;
+let renderScheduled = false;
+const petting = createPetting();
 let breathing;
 let drawing = false;
 let outdated = false;
@@ -19,15 +25,17 @@ async function loadCat() {
   return vector.querySelector("svg");
 }
 
-function isPixelStyle() {
-  return localStorage.getItem(STYLE_KEY) === "pixel";
-}
-
+// Several changes in the same instant make one frame. A hidden cat draws nothing.
 function render(cat) {
-  const pixel = isPixelStyle();
-  vector.hidden = pixel;
-  canvas.hidden = !pixel;
-  if (pixel) redraw(cat);
+  if (renderScheduled || !visible) return;
+  renderScheduled = true;
+  requestAnimationFrame(() => {
+    renderScheduled = false;
+    // The vector stays on top, invisible, so both styles share the same shapes to touch.
+    vector.classList.toggle("unseen", pixelStyle);
+    canvas.hidden = !pixelStyle;
+    if (pixelStyle) redraw(cat);
+  });
 }
 
 // The mouse moves faster than an image loads: draw one frame at a time, then the newest.
@@ -48,21 +56,31 @@ async function redraw(cat) {
 }
 
 function setState(cat, name, active) {
+  if (cat.classList.contains(name) === active) return;
   cat.classList.toggle(name, active);
   render(cat);
 }
 
 // Turns a state on and lets it go a moment later.
-function press(cat, name) {
+function press(cat, name, milliseconds = TAP_MILLISECONDS) {
   clearTimeout(releaseTimers[name]);
   setState(cat, name, true);
-  releaseTimers[name] = setTimeout(() => setState(cat, name, false), TAP_MILLISECONDS);
+  releaseTimers[name] = setTimeout(() => setState(cat, name, false), milliseconds);
 }
 
-function moveMouse(cat, { x, y }) {
-  cat.style.setProperty("--mouse-x", `${x}px`);
-  cat.style.setProperty("--mouse-y", `${y}px`);
-  setState(cat, "on-mouse", true);
+// Sets the CSS variables that the art reads, such as `--gaze-x`.
+function setOffset(cat, name, { x, y }) {
+  cat.style.setProperty(`--${name}-x`, `${x}px`);
+  cat.style.setProperty(`--${name}-y`, `${y}px`);
+  render(cat);
+}
+
+// Stroking the head for a moment is a caress.
+function pet(cat, event) {
+  if (cat.classList.contains("sleeping")) return;
+  const overHead = Boolean(event.target.closest("#layer-head"));
+  const caress = petting.move(event.timeStamp, { overHead, buttons: event.buttons });
+  if (caress) press(cat, "petted", PETTING_MILLISECONDS);
 }
 
 function setSleeping(cat, sleeping) {
@@ -83,8 +101,11 @@ function react(cat, { kind, value }) {
       // The right paw leaves the mouse to type.
       if (value === "right") cat.classList.remove("on-mouse");
       return press(cat, `tap-${value}`);
+    case "looked":
+      return setOffset(cat, "gaze", value);
     case "mouse_moved":
-      return moveMouse(cat, value);
+      cat.classList.add("on-mouse");
+      return setOffset(cat, "mouse", value);
     case "click":
       cat.classList.add("on-mouse");
       return press(cat, `click-${value}`);
@@ -95,29 +116,35 @@ function react(cat, { kind, value }) {
   }
 }
 
-function toggleStyle(cat) {
-  localStorage.setItem(STYLE_KEY, isPixelStyle() ? "vector" : "pixel");
+function applySettings(cat, settings) {
+  const { style, opacity } = settings;
+  pixelStyle = style === "pixel";
+  visible = settings.visible ?? true;
+  stage.style.opacity = OPACITIES[opacity];
   render(cat);
 }
 
 async function start() {
   const cat = await loadCat();
   render(cat);
-  stage.addEventListener("contextmenu", (event) => {
-    event.preventDefault();
-    toggleStyle(cat);
-  });
+  stage.addEventListener("mousemove", (event) => pet(cat, event));
+  stage.addEventListener("mousedown", () => petting.reset());
+  stage.addEventListener("contextmenu", (event) => event.preventDefault());
 
   // Absent when the page is previewed in a plain browser.
   const tauri = window.__TAURI__;
   if (!tauri) {
     window.previewReaction = (reaction) => react(cat, reaction);
+    window.previewSettings = (settings) => applySettings(cat, settings);
     return;
   }
   stage.addEventListener("mousedown", (event) => {
     if (event.button === 0) tauri.window.getCurrentWindow().startDragging();
+    if (event.button === 2) tauri.core.invoke("open_menu");
   });
   await tauri.event.listen("cat", ({ payload }) => react(cat, payload));
+  await tauri.event.listen("settings", ({ payload }) => applySettings(cat, payload));
+  applySettings(cat, await tauri.core.invoke("current_settings"));
 }
 
 start().catch((error) => console.error("miau: could not start", error));

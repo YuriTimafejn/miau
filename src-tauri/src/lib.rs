@@ -1,16 +1,17 @@
 mod input;
+mod menu;
+mod store;
+mod window;
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use miau_core::{Cat, Reaction};
-use tauri::{AppHandle, Emitter, LogicalSize, Manager};
+use miau_core::{Cat, Reaction, Settings};
+use tauri::{AppHandle, Emitter, Manager, RunEvent};
 
 const SLEEP_AFTER: Duration = Duration::from_secs(30);
 const TICK: Duration = Duration::from_secs(1);
-/// Same size as the art in `src/art/cat.svg`.
-const WINDOW_SIZE: LogicalSize<f64> = LogicalSize::new(240.0, 200.0);
 
 /// The cat and the clock it lives by, shared by the input and timer threads.
 #[derive(Clone)]
@@ -39,16 +40,7 @@ fn show(app: &AppHandle, reaction: Reaction) {
     }
 }
 
-/// The window starts hidden: on some Linux window managers, a visible window keeps the
-/// height of the title bar that it never shows.
-fn show_window(app: &tauri::App) -> tauri::Result<()> {
-    let Some(window) = app.get_webview_window("main") else {
-        return Err(tauri::Error::WindowNotFound);
-    };
-    window.set_size(WINDOW_SIZE)?;
-    window.show()
-}
-
+/// Puts the cat to sleep and writes changed settings to disk.
 fn start_timer(app: AppHandle, live: LiveCat) {
     thread::spawn(move || {
         loop {
@@ -60,19 +52,36 @@ fn start_timer(app: AppHandle, live: LiveCat) {
             if let Some(reaction) = reaction {
                 show(&app, reaction);
             }
+            app.state::<store::Store>().save_changes();
         }
     });
 }
 
+#[tauri::command]
+fn current_settings(store: tauri::State<'_, store::Store>) -> Settings {
+    store.settings()
+}
+
 pub fn run() {
+    let live = LiveCat::new();
+    let placed = live.clone();
     tauri::Builder::default()
-        .setup(|app| {
-            let live = LiveCat::new();
+        .invoke_handler(tauri::generate_handler![current_settings, menu::open_menu])
+        .on_window_event(move |window, event| window::follow(window, event, &placed))
+        .setup(move |app| {
+            app.manage(store::Store::open(app.path().app_config_dir()?));
+            menu::create(app)?;
+            window::open(app, &live)?;
             input::start(app.handle().clone(), live.clone());
             start_timer(app.handle().clone(), live);
-            show_window(app)?;
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| {
+            // Whatever ends the app, keep the last change.
+            if let RunEvent::Exit = event {
+                app.state::<store::Store>().save_changes();
+            }
+        });
 }
