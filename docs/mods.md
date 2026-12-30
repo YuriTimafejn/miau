@@ -17,8 +17,8 @@ identifica o mod: se você o mudar, a pessoa perde a ativação e as cores escol
 { "api": 1, "name": "Carinho com laço", "author": "Miau", "description": "O que o mod faz." }
 ```
 
-`api` é a versão dos avisos e pedidos que o mod usa. Hoje é `1`. Um Miau mais antigo recusa um mod de
-versão maior.
+`api` é a versão dos avisos e pedidos que o mod usa. A mais nova é a `2`, que criou `dance` e
+`stop_dancing`. Use `1` se o mod não precisa deles. Um Miau mais antigo recusa um mod de versão maior.
 
 ## Lógica
 
@@ -50,6 +50,7 @@ Um mod nunca recebe quais teclas foram digitadas, nem a posição do ponteiro.
 | `{"kind":"wear","item":"laco"}` | veste um item da pasta `items` do mod |
 | `{"kind":"take_off","item":"laco"}` | tira o item |
 | `{"kind":"sleep"}` e `{"kind":"wake"}` | dorme ou acorda |
+| `{"kind":"dance"}` e `{"kind":"stop_dancing"}` | balança a cabeça, com notinhas em volta (`api` 2) |
 
 O item vestido por um mod cobre a escolha da pessoa sem apagá-la. Ele sai quando o mod é desligado
 ou o app fecha. Se dois mods vestem o mesmo lugar, aparece o mais recente. Quando ele sai, volta o
@@ -76,6 +77,13 @@ cp target/wasm32-unknown-unknown/release/carinho.wasm plugin.wasm
 
 Depois, copie `mod.json`, `plugin.wasm` e `items/` para `mods/carinho/`.
 
+## Curtindo um som
+
+[`examples/mods/curtindo-um-som`](../examples/mods/curtindo-um-som) (Rust): o gato põe fones de
+ouvido e balança a cabeça enquanto o mod está ligado. O Miau não escuta o computador. A cor das conchas e a do arco se mudam em "Roupinhas e acessórios",
+na linha "Cabeça". Os fones ocupam o lugar da cabeça e cobrem o gorro. Dormindo, o gato fica de fones e para de dançar. Compile
+como o exemplo em Rust, trocando o nome da pasta. O arquivo gerado é `curtindo_um_som.wasm`.
+
 ## Exemplos em JavaScript e Python
 
 - [`examples/mods/contador`](../examples/mods/contador) (JavaScript): a cada 100 teclas, o gato
@@ -89,7 +97,7 @@ Para compilar os dois:
 examples/mods/build-scripts.sh
 ```
 
-O script funciona somente no Linux x86_64. Ele baixa os compiladores do Extism
+O script funciona somente no Linux x86_64 com glibc 2.39 ou mais novo (Ubuntu 24.04, Debian 13). Ele baixa os compiladores do Extism
 ([js-pdk](https://github.com/extism/js-pdk) e [python-pdk](https://github.com/extism/python-pdk)) e o
 [Binaryen](https://github.com/WebAssembly/binaryen) para a pasta `.tools/` do projeto. Ele não
 instala nada no sistema.

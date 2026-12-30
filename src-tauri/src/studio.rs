@@ -20,16 +20,18 @@ pub(crate) struct View {
     settings: Settings,
     colors: BTreeMap<&'static str, String>,
     pieces: BTreeMap<Slot, Piece>,
+    dancing: bool,
 }
 
 impl View {
     pub(crate) fn of(app: &AppHandle, settings: Settings) -> Self {
+        let mods = app.state::<Mods>();
         View {
+            dancing: mods.dancing(),
             colors: settings.look.colors(),
-            pieces: settings.outfit.pieces(
-                &app.state::<Closet>().lock().wardrobe,
-                &app.state::<Mods>().lent(),
-            ),
+            pieces: settings
+                .outfit
+                .pieces(&app.state::<Closet>().lock().wardrobe, &mods.lent()),
             settings,
         }
     }

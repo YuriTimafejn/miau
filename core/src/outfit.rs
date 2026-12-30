@@ -19,6 +19,8 @@ pub struct Outfit {
 /// One item on the cat, ready to draw.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Piece {
+    /// Of the item drawn, which a mod may have put there.
+    pub id: String,
     pub awake: String,
     /// Empty when the item has no sleeping drawing: it is not seen then.
     pub sleeping: String,
@@ -64,6 +66,7 @@ impl Outfit {
         let chosen = self.dyes.get(&item.id);
         let color_of = |key: &str| chosen.and_then(|dyes| dyes.get(key)).copied();
         Piece {
+            id: item.id.clone(),
             awake: item.awake.clone(),
             sleeping: item.sleeping.clone().unwrap_or_default(),
             colors: item
@@ -134,6 +137,11 @@ mod tests {
         let pieces = outfit.pieces(&wardrobe(), &lent);
         assert_eq!(pieces[&Slot::Head].colors["main"], color("#d94f4f"));
         assert_eq!(outfit.worn[&Slot::Head], "red-hat");
+        // The person dyes it too, and the studio must know which item is seen.
+        assert_eq!(pieces[&Slot::Head].id, "other-hat");
+        outfit.dye(&hat("other-hat"), "main", color("#ffffff"));
+        let pieces = outfit.pieces(&wardrobe(), &lent);
+        assert_eq!(pieces[&Slot::Head].colors["main"], color("#ffffff"));
     }
 
     #[test]

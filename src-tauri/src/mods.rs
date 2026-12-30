@@ -78,6 +78,10 @@ impl Mods {
         self.lock().lent.by_slot()
     }
 
+    pub(crate) fn dancing(&self) -> bool {
+        self.lock().lent.dancing()
+    }
+
     /// Never waits: a slow mod loses events instead of slowing the cat.
     pub(crate) fn tell(&self, event: ModEvent) {
         // A full queue is the expected way to drop an event.
@@ -135,7 +139,10 @@ fn run(app: AppHandle, folder: &Path, orders: Receiver<Order>) {
 
 /// Tells one mod and does what it asks. False when the mod failed and was turned off.
 fn hand(app: &AppHandle, one: &mut LogicMod, event: &ModEvent) -> bool {
-    match one.tell(event).and_then(|commands| obey_all(app, commands)) {
+    let done = one
+        .tell(event)
+        .and_then(|commands| obey_all(app, one.id(), commands));
+    match done {
         Ok(()) => true,
         Err(error) => {
             turn_off(app, one.id(), error);
@@ -152,12 +159,12 @@ fn load(folder: &Path, id: &str) -> Result<Option<LogicMod>, String> {
 }
 
 /// Runs a reply, and redraws once at most. An error here is the fault of the mod.
-fn obey_all(app: &AppHandle, commands: Vec<ModCommand>) -> Result<(), String> {
-    let mut dressed = false;
+fn obey_all(app: &AppHandle, id: &str, commands: Vec<ModCommand>) -> Result<(), String> {
+    let mut changed = false;
     for command in commands {
-        dressed |= obey(app, command)?;
+        changed |= obey(app, id, command)?;
     }
-    if dressed {
+    if changed {
         // A window that cannot be drawn is not the fault of the mod: only log it.
         let settings = app.state::<Store>().settings();
         if let Err(error) = studio::publish(app, settings) {
@@ -167,8 +174,8 @@ fn obey_all(app: &AppHandle, commands: Vec<ModCommand>) -> Result<(), String> {
     Ok(())
 }
 
-/// True when the clothes of the cat changed.
-fn obey(app: &AppHandle, command: ModCommand) -> Result<bool, String> {
+/// True when the windows must be redrawn: the clothes of the cat or its dancing changed.
+fn obey(app: &AppHandle, id: &str, command: ModCommand) -> Result<bool, String> {
     match command {
         ModCommand::Say { .. } | ModCommand::Hearts => show(app, command),
         ModCommand::Wear { item } => {
@@ -183,6 +190,10 @@ fn obey(app: &AppHandle, command: ModCommand) -> Result<bool, String> {
         }
         ModCommand::TakeOff { item } => {
             return Ok(app.state::<Mods>().lock().lent.take_off(&item));
+        }
+        ModCommand::Dance => return Ok(app.state::<Mods>().lock().lent.dance(id)),
+        ModCommand::StopDancing => {
+            return Ok(app.state::<Mods>().lock().lent.stop_dancing(id));
         }
         // What a mod causes is not told back to any mod, so they cannot loop.
         ModCommand::Sleep => {

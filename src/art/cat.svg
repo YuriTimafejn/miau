@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" id="cat" data-body="striped" viewBox="0 0 240 200" width="240" height="200">
-  <!-- Art guide: keep the layer ids and the "wear" groups, where clothes go. State classes on the root: "sleeping", "breath-in", "tap-left", "tap-right", "on-mouse", "click-left", "click-right" and "petted". -->
+  <!-- Art guide: keep the layer ids and the "wear" groups, where clothes go. State classes on the root: "sleeping", "breath-in", "tap-left", "tap-right", "on-mouse", "click-left", "click-right", "petted", "loved", "dancing" and "beat". -->
   <style>
     /* The app overrides these on the root. The values here are the orange cat. */
     #cat { --body: #f4a259; --body-mark: #b77943; --ears: #f4a259; --ears-mark: #b77943; --tail: #f4a259; --tail-mark: #b77943; --paws: #ffe8cc; --paws-mark: #bfae99; --belly: #ffe8cc; --pink: #f28ca0; --line: #492f22; --face: #492f22; --eye: #4a2f22; }
@@ -25,6 +25,14 @@
     #eyes-closed, #hearts { display: none; }
     #eyes-open { transform: translate(var(--gaze-x, 0px), var(--gaze-y, 0px)); }
     #layer-head { transform-origin: 120px 115px; transition: transform 0.2s ease-out; }
+    /* Dancing: the head sways and notes go up and down. "beat" goes on and off. */
+    #notes { display: none; fill: var(--pink); stroke: #492f22; stroke-width: 2; stroke-linejoin: round; }
+    .dancing:not(.sleeping) #notes { display: inline; }
+    .dancing #layer-head { transform: rotate(-6deg); }
+    .dancing.beat #layer-head { transform: rotate(6deg); }
+    .beat #note-left { transform: translateY(-8px); }
+    #note-right { transform: translateY(-8px); }
+    .beat #note-right { transform: none; }
     .petted #layer-head { transform: rotate(7deg); }
     .petted #eyes-open { display: none; }
     .petted #eyes-closed, .petted #hearts, .loved #hearts { display: inline; }
@@ -124,6 +132,10 @@
   <g id="hearts" style="fill: var(--pink)">
     <path d="M196 44 C186 36 184 24 191 23 C195 22 196 26 196 28 C196 26 197 22 201 23 C208 24 206 36 196 44 Z"/>
     <path d="M214 68 C207 62 206 54 211 53 C213 53 214 55 214 57 C214 55 215 53 217 53 C222 54 221 62 214 68 Z"/>
+  </g>
+  <g id="notes">
+    <path id="note-left" d="M30 66 V38 L46 33 V60 A7 5.5 0 1 1 41 55.5 V43 L35 45 V71 A7 5.5 0 1 1 30 66 Z"/>
+    <path id="note-right" d="M212 66 V42 L223 47 V53 L217 51 V71 A7 5.5 0 1 1 212 66 Z"/>
   </g>
   <g id="layer-sleeping">
     <g id="sleeper">

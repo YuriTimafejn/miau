@@ -1,0 +1,8 @@
+{
+  "name": "Fones de ouvido",
+  "slot": "head",
+  "colors": [
+    { "key": "main", "label": "Conchas", "default": "#4f8fd9" },
+    { "key": "band", "label": "Arco", "default": "#4f8fd9" }
+  ]
+}
