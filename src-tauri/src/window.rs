@@ -8,14 +8,17 @@ use tauri::{
 
 use crate::LiveCat;
 use crate::store::Store;
+use crate::studio::View;
 
+/// The label of the cat window, as in `tauri.conf.json`.
+pub(crate) const CAT: &str = "main";
 /// Same size as the art in `src/art/cat.svg`.
 const ART_SIZE: (f64, f64) = (240.0, 200.0);
 /// Height of the face inside the art, as a fraction of it. The eyes look from here.
 const FACE_HEIGHT: f64 = 0.38;
 
 pub(crate) fn open(app: &App, live: &LiveCat) -> tauri::Result<()> {
-    let Some(window) = app.get_webview_window("main") else {
+    let Some(window) = app.get_webview_window(CAT) else {
         return Err(tauri::Error::WindowNotFound);
     };
     let settings = app.state::<Store>().settings();
@@ -62,13 +65,13 @@ pub(crate) fn apply(window: &WebviewWindow, settings: &Settings) -> tauri::Resul
     } else {
         window.hide()?;
     }
-    window.emit("settings", settings)
+    window.emit("settings", View::from(settings.clone()))
 }
 
 /// Remembers where the person left the cat, and tells its eyes where they are.
 pub(crate) fn follow(window: &Window, event: &WindowEvent, live: &LiveCat) {
-    // A hidden window reports places that nobody chose.
-    if !window.is_visible().unwrap_or(false) {
+    // Only the cat has a place to remember. A hidden window reports places that nobody chose.
+    if window.label() != CAT || !window.is_visible().unwrap_or(false) {
         return;
     }
     match event {

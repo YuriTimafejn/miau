@@ -6,9 +6,11 @@ use tauri::tray::TrayIconBuilder;
 use tauri::{App, AppHandle, Manager, State, WebviewWindow, Wry};
 
 use crate::store::Store;
+use crate::studio;
 use crate::window;
 
 const QUIT: &str = "quit";
+const CUSTOMIZE: &str = "customize";
 
 type Entry = (Choice, &'static str);
 
@@ -39,6 +41,13 @@ pub(crate) struct CatMenu {
 impl CatMenu {
     fn build(app: &App, settings: &Settings) -> tauri::Result<Self> {
         let menu = Menu::new(app)?;
+        menu.append(&MenuItem::with_id(
+            app,
+            CUSTOMIZE,
+            "Personalizar gato…",
+            true,
+            None::<&str>,
+        )?)?;
         let mut items = Vec::new();
         let mut check = |(choice, label): Entry| -> tauri::Result<CheckMenuItem<Wry>> {
             let item =
@@ -96,6 +105,10 @@ fn choose(app: &AppHandle, event: MenuEvent) {
         app.exit(0);
         return;
     }
+    if event.id().as_ref() == CUSTOMIZE {
+        studio::open(app);
+        return;
+    }
     let menu = app.state::<CatMenu>();
     let Some(choice) = menu.choice(event.id()) else {
         return;
@@ -111,7 +124,7 @@ fn choose(app: &AppHandle, event: MenuEvent) {
 fn refresh(app: &AppHandle, menu: &CatMenu, settings: &Settings) -> tauri::Result<()> {
     menu.mark(settings)?;
     let window = app
-        .get_webview_window("main")
+        .get_webview_window(window::CAT)
         .ok_or(tauri::Error::WindowNotFound)?;
     window::apply(&window, settings)
 }

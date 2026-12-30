@@ -1,0 +1,64 @@
+:root {
+  color-scheme: light dark;
+  font: 14px system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  justify-content: center;
+  background: #cfe0ea;
+}
+
+#preview svg {
+  display: block;
+  width: 240px;
+  height: 200px;
+}
+
+main {
+  padding: 8px 12px 16px;
+}
+
+fieldset {
+  margin: 0 0 8px;
+  border: 1px solid #8884;
+  border-radius: 8px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+button,
+select {
+  font: inherit;
+}
+
+.swatch {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid #8888;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+[aria-pressed="true"] {
+  border-color: #2f80ed;
+  outline: 2px solid #2f80ed;
+}
+
+input[type="color"] {
+  width: 40px;
+  height: 28px;
+  padding: 0;
+}

@@ -1,3 +1,4 @@
+import { loadCat, paint } from "./art.js";
 import { createPetting } from "./petting.js";
 import { drawPixelated } from "./pixel.js";
 
@@ -17,13 +18,6 @@ const petting = createPetting();
 let breathing;
 let drawing = false;
 let outdated = false;
-
-async function loadCat() {
-  const response = await fetch("art/cat.svg");
-  if (!response.ok) throw new Error(`cat art not found: ${response.status}`);
-  vector.innerHTML = await response.text();
-  return vector.querySelector("svg");
-}
 
 // Several changes in the same instant make one frame. A hidden cat draws nothing.
 function render(cat) {
@@ -118,6 +112,7 @@ function react(cat, { kind, value }) {
 
 function applySettings(cat, settings) {
   const { style, opacity } = settings;
+  paint(cat, settings);
   pixelStyle = style === "pixel";
   visible = settings.visible ?? true;
   stage.style.opacity = OPACITIES[opacity];
@@ -125,7 +120,7 @@ function applySettings(cat, settings) {
 }
 
 async function start() {
-  const cat = await loadCat();
+  const cat = await loadCat(vector);
   render(cat);
   stage.addEventListener("mousemove", (event) => pet(cat, event));
   stage.addEventListener("mousedown", () => petting.reset());
