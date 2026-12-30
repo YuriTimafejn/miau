@@ -1,0 +1,23 @@
+html,
+body {
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+}
+
+#stage {
+  width: 240px;
+  height: 200px;
+  cursor: grab;
+}
+
+#pixel {
+  width: 240px;
+  height: 200px;
+  image-rendering: pixelated;
+}
+
+[hidden] {
+  display: none;
+}

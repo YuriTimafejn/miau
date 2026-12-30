@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="cat" viewBox="0 0 240 200" width="240" height="200">
+  <!-- Art guide: keep the layer ids. State classes on the root: "sleeping", "breath-in", "tap-left", "tap-right", "on-mouse", "click-left" and "click-right". -->
+  <style>
+    #cat { --fur: #f4a259; --fur-dark: #d9802f; --belly: #ffe8cc; --pink: #f28ca0; --line: #4a2f22; }
+    .outline { stroke: var(--line); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+    .fur { fill: var(--fur); }
+    .stroke { fill: none; stroke: var(--line); stroke-width: 3; stroke-linecap: round; }
+    .stripe { fill: none; stroke: var(--fur-dark); stroke-width: 7; stroke-linecap: round; }
+    .paw { fill: var(--belly); }
+    #layer-sleeping, #zzz, #key-light-left, #key-light-right, #button-light-left, #button-light-right { display: none; }
+    .sleeping #layer-tail, .sleeping #layer-body, .sleeping #layer-head, .sleeping #layer-outfit, .sleeping #layer-paws { display: none; }
+    .sleeping #layer-sleeping, .sleeping #zzz { display: inline; }
+    #sleeper { transform-origin: 105px 172px; transition: transform 1.1s ease-in-out; }
+    .breath-in #sleeper { transform: scale(1.02, 1.05); }
+    .tap-left #paw-left, .tap-right #paw-right { transform: translateY(9px); }
+    .on-mouse #paw-right { transform: translate(calc(48px + var(--mouse-x, 0px)), calc(8px + var(--mouse-y, 0px))); }
+    .on-mouse.click-left #paw-right, .on-mouse.click-right #paw-right { transform: translate(calc(48px + var(--mouse-x, 0px)), calc(11px + var(--mouse-y, 0px))); }
+    #cat-mouse { transform: translate(var(--mouse-x, 0px), var(--mouse-y, 0px)); }
+    .click-left #button-light-left, .click-right #button-light-right { display: inline; }
+    .tap-left #key-light-left, .tap-right #key-light-right { display: inline; }
+  </style>
+  <g id="layer-tail">
+    <path d="M182 150 C232 150 228 96 205 100" fill="none" stroke="#4a2f22" stroke-width="22" stroke-linecap="round"/>
+    <path d="M182 150 C232 150 228 96 205 100" fill="none" style="stroke: var(--fur)" stroke-width="14" stroke-linecap="round"/>
+  </g>
+  <g id="layer-body">
+    <path class="outline fur" d="M52 168 C52 112 80 98 120 98 C160 98 188 112 188 168 Z"/>
+    <ellipse cx="120" cy="146" rx="34" ry="28" style="fill: var(--belly)"/>
+  </g>
+  <g id="layer-head">
+    <path class="outline fur" d="M64 62 L62 16 L102 34 Z"/>
+    <path class="outline fur" d="M176 62 L178 16 L138 34 Z"/>
+    <path d="M71 46 L70 27 L89 36 Z" style="fill: var(--pink)"/>
+    <path d="M169 46 L170 27 L151 36 Z" style="fill: var(--pink)"/>
+    <ellipse class="outline fur" cx="120" cy="76" rx="64" ry="50"/>
+    <path class="stripe" d="M106 32 L108 44 M120 30 L120 45 M134 32 L132 44"/>
+    <g id="eyes-open" fill="#4a2f22">
+      <ellipse cx="94" cy="76" rx="7" ry="10"/>
+      <ellipse cx="146" cy="76" rx="7" ry="10"/>
+      <circle cx="96" cy="72" r="3" fill="#fff"/>
+      <circle cx="148" cy="72" r="3" fill="#fff"/>
+    </g>
+    <path d="M114 90 L126 90 L120 96 Z" style="fill: var(--pink)"/>
+    <path class="stroke" d="M120 96 Q114 106 106 99 M120 96 Q126 106 134 99"/>
+    <path class="stroke" d="M72 90 L44 86 M72 99 L46 104 M168 90 L196 86 M168 99 L194 104"/>
+  </g>
+  <g id="layer-outfit"></g>
+  <g id="layer-keyboard">
+    <rect class="outline" x="22" y="156" width="154" height="36" rx="10" fill="#8ea7e9"/>
+    <path d="M34 167 H164 M34 180 H164" fill="none" stroke="#e8eeff" stroke-width="8" stroke-linecap="round" stroke-dasharray="5 11"/>
+    <rect id="key-light-left" x="62" y="174" width="26" height="12" rx="4" fill="#ffd84d"/>
+    <rect id="key-light-right" x="120" y="174" width="26" height="12" rx="4" fill="#ffd84d"/>
+  </g>
+  <g id="layer-mouse">
+    <g id="cat-mouse">
+      <rect class="outline" x="194" y="158" width="27" height="36" rx="13" fill="#fff"/>
+      <path id="button-light-left" d="M206 192 C199 192 196 187 196 179 H206 Z" fill="#ffd84d"/>
+      <path id="button-light-right" d="M209 192 C216 192 219 187 219 179 H209 Z" fill="#ffd84d"/>
+      <path class="stroke" d="M207.5 193 V177 M195 177 H220"/>
+    </g>
+  </g>
+  <g id="layer-paws">
+    <g id="paw-left">
+      <ellipse class="outline paw" cx="83" cy="154" rx="19" ry="14"/>
+      <path class="stroke" d="M77 160 V166 M89 160 V166"/>
+    </g>
+    <g id="paw-right">
+      <ellipse class="outline paw" cx="157" cy="154" rx="19" ry="14"/>
+      <path class="stroke" d="M151 160 V166 M163 160 V166"/>
+    </g>
+  </g>
+  <g id="layer-sleeping">
+    <g id="sleeper">
+      <path class="outline fur" d="M62 170 C56 112 112 100 150 112 C186 124 188 160 170 170 Z"/>
+      <path class="stripe" d="M128 114 L124 128 M148 118 L142 134 M164 128 L156 142"/>
+      <path d="M170 154 C192 178 150 184 112 176" fill="none" stroke="#4a2f22" stroke-width="20" stroke-linecap="round"/>
+      <path d="M170 154 C192 178 150 184 112 176" fill="none" style="stroke: var(--fur)" stroke-width="12" stroke-linecap="round"/>
+      <path class="outline fur" d="M42 118 L34 80 L68 100 Z"/>
+      <path class="outline fur" d="M112 118 L120 80 L86 100 Z"/>
+      <path d="M46 108 L42 90 L58 100 Z" style="fill: var(--pink)"/>
+      <path d="M108 108 L112 90 L96 100 Z" style="fill: var(--pink)"/>
+      <ellipse class="outline fur" cx="77" cy="134" rx="46" ry="34"/>
+      <path class="stripe" d="M67 105 L68 114 M77 104 L77 115 M87 105 L86 114"/>
+      <path class="stroke" d="M54 134 Q62 141 70 134 M84 134 Q92 141 100 134"/>
+      <path d="M73 144 L81 144 L77 148 Z" style="fill: var(--pink)"/>
+      <path class="stroke" d="M77 148 Q73 154 68 150 M77 148 Q81 154 86 150"/>
+      <path class="stroke" d="M40 142 L20 140 M41 149 L22 154 M114 142 L134 140 M113 149 L132 154"/>
+      <ellipse class="outline paw" cx="56" cy="164" rx="18" ry="11"/>
+      <ellipse class="outline paw" cx="100" cy="164" rx="18" ry="11"/>
+    </g>
+  </g>
+  <g id="zzz" fill="#4a2f22" font-family="sans-serif" font-weight="bold">
+    <text x="128" y="84" font-size="18">z</text>
+    <text x="144" y="66" font-size="24">Z</text>
+  </g>
+</svg>

@@ -1,0 +1,18 @@
+[package]
+name = "miau"
+version = "0.1.0"
+description = "Gato de mesa que digita com você"
+edition = "2024"
+
+[lib]
+# The `_lib` suffix avoids a name clash with the binary on Windows.
+name = "miau_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+miau-core = { path = "../core" }
+rdev = "0.5"
+tauri = { version = "2", features = ["macos-private-api"] }
