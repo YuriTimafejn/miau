@@ -1,12 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" id="cat" viewBox="0 0 240 200" width="240" height="200">
+<svg xmlns="http://www.w3.org/2000/svg" id="cat" data-body="striped" viewBox="0 0 240 200" width="240" height="200">
   <!-- Art guide: keep the layer ids. State classes on the root: "sleeping", "breath-in", "tap-left", "tap-right", "on-mouse", "click-left", "click-right" and "petted". -->
   <style>
-    #cat { --fur: #f4a259; --fur-dark: #d9802f; --belly: #ffe8cc; --pink: #f28ca0; --line: #4a2f22; }
+    /* The app overrides these on the root. The values here are the orange cat. */
+    #cat { --body: #f4a259; --body-mark: #b77943; --ears: #f4a259; --ears-mark: #b77943; --tail: #f4a259; --tail-mark: #b77943; --paws: #ffe8cc; --paws-mark: #bfae99; --belly: #ffe8cc; --pink: #f28ca0; --line: #492f22; --face: #492f22; --eye: #4a2f22; }
     .outline { stroke: var(--line); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
-    .fur { fill: var(--fur); }
+    .fur { fill: var(--body); }
+    .ear { fill: var(--ears); }
+    /* Patterns: hidden until the root asks, as in data-ears="striped". */
+    .mark { display: none; }
+    #cat[data-ears="striped"] .ears-striped, #cat[data-ears="patched"] .ears-patched,
+    #cat[data-body="striped"] .body-striped, #cat[data-body="patched"] .body-patched,
+    #cat[data-tail="striped"] .tail-striped, #cat[data-tail="patched"] .tail-patched,
+    #cat[data-paws="striped"] .paws-striped, #cat[data-paws="patched"] .paws-patched { display: inline; }
     .stroke { fill: none; stroke: var(--line); stroke-width: 3; stroke-linecap: round; }
-    .stripe { fill: none; stroke: var(--fur-dark); stroke-width: 7; stroke-linecap: round; }
-    .paw { fill: var(--belly); }
+    .stripe { fill: none; stroke: var(--body-mark); stroke-width: 7; stroke-linecap: round; }
+    .paw { fill: var(--paws); }
+    .paw-stripe { fill: none; stroke: var(--paws-mark); stroke-width: 4; stroke-linecap: round; }
+    .ear-stripe { fill: none; stroke: var(--ears-mark); stroke-width: 4; stroke-linecap: round; }
+    .face { fill: none; stroke: var(--face); stroke-width: 3; stroke-linecap: round; }
     #layer-sleeping, #zzz, #key-light-left, #key-light-right, #button-light-left, #button-light-right { display: none; }
     .sleeping #layer-tail, .sleeping #layer-body, .sleeping #layer-head, .sleeping #layer-outfit, .sleeping #layer-paws { display: none; }
     #eyes-closed, #hearts { display: none; }
@@ -26,31 +37,45 @@
     .tap-left #key-light-left, .tap-right #key-light-right { display: inline; }
   </style>
   <g id="layer-tail">
-    <path d="M182 150 C232 150 228 96 205 100" fill="none" stroke="#4a2f22" stroke-width="22" stroke-linecap="round"/>
-    <path d="M182 150 C232 150 228 96 205 100" fill="none" style="stroke: var(--fur)" stroke-width="14" stroke-linecap="round"/>
+    <path d="M182 150 C232 150 228 96 205 100" fill="none" style="stroke: var(--line)" stroke-width="22" stroke-linecap="round"/>
+    <path d="M182 150 C232 150 228 96 205 100" fill="none" style="stroke: var(--body)" stroke-width="14" stroke-linecap="round"/>
+    <path d="M220.7 112.3 C218.8 104.3 213 98.6 205 100" fill="none" style="stroke: var(--tail)" stroke-width="14" stroke-linecap="round"/>
+    <path class="mark tail-striped" d="M220.7 112.3 C218.8 104.3 213 98.6 205 100" fill="none" style="stroke: var(--tail-mark)" stroke-width="14" stroke-dasharray="4 7"/>
+    <path class="mark tail-patched" d="M220.7 112.3 C218.8 104.3 213 98.6 205 100" fill="none" style="stroke: var(--tail-mark)" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 13"/>
   </g>
   <g id="layer-body">
     <path class="outline fur" d="M52 168 C52 112 80 98 120 98 C160 98 188 112 188 168 Z"/>
     <ellipse cx="120" cy="146" rx="34" ry="28" style="fill: var(--belly)"/>
+    <path class="mark body-striped stripe" d="M63 131 L76 135 M59 148 L72 150 M177 131 L164 135 M181 148 L168 150"/>
+    <g class="mark body-patched" style="fill: var(--body-mark)">
+      <ellipse cx="72" cy="140" rx="12" ry="17"/>
+      <ellipse cx="171" cy="148" rx="11" ry="10"/>
+    </g>
   </g>
   <g id="layer-head">
-    <path class="outline fur" d="M64 62 L62 16 L102 34 Z"/>
-    <path class="outline fur" d="M176 62 L178 16 L138 34 Z"/>
+    <path class="outline ear" d="M64 62 L62 16 L102 34 Z"/>
+    <path class="outline ear" d="M176 62 L178 16 L138 34 Z"/>
     <path d="M71 46 L70 27 L89 36 Z" style="fill: var(--pink)"/>
     <path d="M169 46 L170 27 L151 36 Z" style="fill: var(--pink)"/>
+    <path class="mark ears-striped ear-stripe" d="M67 27 L78 29 M172 27 L161 29"/>
+    <path class="mark ears-patched" d="M63 18 L82 25 L65 36 Z M177 18 L158 25 L175 36 Z" style="fill: var(--ears-mark)"/>
     <ellipse class="outline fur" cx="120" cy="76" rx="64" ry="50"/>
-    <path class="stripe" d="M106 32 L108 44 M120 30 L120 45 M134 32 L132 44"/>
-    <g id="eyes-open" fill="#4a2f22">
+    <path class="mark body-striped stripe" d="M106 32 L108 44 M120 30 L120 45 M134 32 L132 44"/>
+    <g class="mark body-patched" style="fill: var(--body-mark)">
+      <ellipse cx="152" cy="49" rx="21" ry="13" transform="rotate(28 152 49)"/>
+      <ellipse cx="70" cy="70" rx="9" ry="15"/>
+    </g>
+    <g id="eyes-open" style="fill: var(--eye)">
       <ellipse cx="94" cy="76" rx="7" ry="10"/>
       <ellipse cx="146" cy="76" rx="7" ry="10"/>
       <circle cx="96" cy="72" r="3" fill="#fff"/>
       <circle cx="148" cy="72" r="3" fill="#fff"/>
     </g>
     <g id="eyes-closed">
-      <path class="stroke" d="M85 80 Q94 70 103 80 M137 80 Q146 70 155 80"/>
+      <path class="face" d="M85 80 Q94 70 103 80 M137 80 Q146 70 155 80"/>
     </g>
     <path d="M114 90 L126 90 L120 96 Z" style="fill: var(--pink)"/>
-    <path class="stroke" d="M120 96 Q114 106 106 99 M120 96 Q126 106 134 99"/>
+    <path class="face" d="M120 96 Q114 106 106 99 M120 96 Q126 106 134 99"/>
     <path class="stroke" d="M72 90 L44 86 M72 99 L46 104 M168 90 L196 86 M168 99 L194 104"/>
   </g>
   <g id="layer-outfit"></g>
@@ -71,10 +96,14 @@
   <g id="layer-paws">
     <g id="paw-left">
       <ellipse class="outline paw" cx="83" cy="154" rx="19" ry="14"/>
+      <path class="mark paws-striped paw-stripe" d="M73 148 L93 148 M76 155 L90 155"/>
+      <ellipse class="mark paws-patched" cx="76" cy="150" rx="8" ry="7" style="fill: var(--paws-mark)"/>
       <path class="stroke" d="M77 160 V166 M89 160 V166"/>
     </g>
     <g id="paw-right">
       <ellipse class="outline paw" cx="157" cy="154" rx="19" ry="14"/>
+      <path class="mark paws-striped paw-stripe" d="M147 148 L167 148 M150 155 L164 155"/>
+      <ellipse class="mark paws-patched" cx="164" cy="153" rx="8" ry="7" style="fill: var(--paws-mark)"/>
       <path class="stroke" d="M151 160 V166 M163 160 V166"/>
     </g>
   </g>
@@ -85,21 +114,38 @@
   <g id="layer-sleeping">
     <g id="sleeper">
       <path class="outline fur" d="M62 170 C56 112 112 100 150 112 C186 124 188 160 170 170 Z"/>
-      <path class="stripe" d="M128 114 L124 128 M148 118 L142 134 M164 128 L156 142"/>
-      <path d="M170 154 C192 178 150 184 112 176" fill="none" stroke="#4a2f22" stroke-width="20" stroke-linecap="round"/>
-      <path d="M170 154 C192 178 150 184 112 176" fill="none" style="stroke: var(--fur)" stroke-width="12" stroke-linecap="round"/>
-      <path class="outline fur" d="M42 118 L34 80 L68 100 Z"/>
-      <path class="outline fur" d="M112 118 L120 80 L86 100 Z"/>
+      <path class="mark body-striped stripe" d="M128 114 L124 128 M148 118 L142 134 M164 128 L156 142"/>
+      <g class="mark body-patched" style="fill: var(--body-mark)">
+        <ellipse cx="146" cy="128" rx="20" ry="12" transform="rotate(18 146 128)"/>
+        <ellipse cx="170" cy="150" rx="9" ry="11"/>
+      </g>
+      <path d="M170 154 C192 178 150 184 112 176" fill="none" style="stroke: var(--line)" stroke-width="20" stroke-linecap="round"/>
+    <path d="M170 154 C192 178 150 184 112 176" fill="none" style="stroke: var(--body)" stroke-width="12" stroke-linecap="round"/>
+    <path d="M150.5 179.1 C139.1 179.9 125.3 178.8 112 176" fill="none" style="stroke: var(--tail)" stroke-width="12" stroke-linecap="round"/>
+    <path class="mark tail-striped" d="M150.5 179.1 C139.1 179.9 125.3 178.8 112 176" fill="none" style="stroke: var(--tail-mark)" stroke-width="12" stroke-dasharray="4 7"/>
+    <path class="mark tail-patched" d="M150.5 179.1 C139.1 179.9 125.3 178.8 112 176" fill="none" style="stroke: var(--tail-mark)" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 13"/>
+      <path class="outline ear" d="M42 118 L34 80 L68 100 Z"/>
+      <path class="outline ear" d="M112 118 L120 80 L86 100 Z"/>
       <path d="M46 108 L42 90 L58 100 Z" style="fill: var(--pink)"/>
       <path d="M108 108 L112 90 L96 100 Z" style="fill: var(--pink)"/>
+      <path class="mark ears-striped ear-stripe" d="M39 90 L48 92 M115 90 L106 92"/>
+      <path class="mark ears-patched" d="M35 82 L50 91 L38 99 Z M119 82 L104 91 L116 99 Z" style="fill: var(--ears-mark)"/>
       <ellipse class="outline fur" cx="77" cy="134" rx="46" ry="34"/>
-      <path class="stripe" d="M67 105 L68 114 M77 104 L77 115 M87 105 L86 114"/>
-      <path class="stroke" d="M54 134 Q62 141 70 134 M84 134 Q92 141 100 134"/>
+      <path class="mark body-striped stripe" d="M67 105 L68 114 M77 104 L77 115 M87 105 L86 114"/>
+      <g class="mark body-patched" style="fill: var(--body-mark)">
+        <ellipse cx="100" cy="116" rx="16" ry="10" transform="rotate(28 100 116)"/>
+      </g>
+      <path class="face" d="M54 134 Q62 141 70 134 M84 134 Q92 141 100 134"/>
       <path d="M73 144 L81 144 L77 148 Z" style="fill: var(--pink)"/>
-      <path class="stroke" d="M77 148 Q73 154 68 150 M77 148 Q81 154 86 150"/>
+      <path class="face" d="M77 148 Q73 154 68 150 M77 148 Q81 154 86 150"/>
       <path class="stroke" d="M40 142 L20 140 M41 149 L22 154 M114 142 L134 140 M113 149 L132 154"/>
       <ellipse class="outline paw" cx="56" cy="164" rx="18" ry="11"/>
       <ellipse class="outline paw" cx="100" cy="164" rx="18" ry="11"/>
+      <path class="mark paws-striped paw-stripe" d="M48 158 L64 158 M92 158 L108 158"/>
+      <g class="mark paws-patched" style="fill: var(--paws-mark)">
+        <ellipse cx="50" cy="161" rx="8" ry="6"/>
+        <ellipse cx="107" cy="166" rx="7" ry="5"/>
+      </g>
     </g>
   </g>
   <g id="zzz" fill="#4a2f22" font-family="sans-serif" font-weight="bold">

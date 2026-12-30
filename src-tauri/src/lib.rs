@@ -1,13 +1,14 @@
 mod input;
 mod menu;
 mod store;
+mod studio;
 mod window;
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use miau_core::{Cat, Reaction, Settings};
+use miau_core::{Cat, Reaction};
 use tauri::{AppHandle, Emitter, Manager, RunEvent};
 
 const SLEEP_AFTER: Duration = Duration::from_secs(30);
@@ -35,7 +36,7 @@ impl LiveCat {
 }
 
 fn show(app: &AppHandle, reaction: Reaction) {
-    if let Err(error) = app.emit("cat", reaction) {
+    if let Err(error) = app.emit_to(window::CAT, "cat", reaction) {
         eprintln!("miau: could not send reaction to the window: {error}");
     }
 }
@@ -57,16 +58,16 @@ fn start_timer(app: AppHandle, live: LiveCat) {
     });
 }
 
-#[tauri::command]
-fn current_settings(store: tauri::State<'_, store::Store>) -> Settings {
-    store.settings()
-}
-
 pub fn run() {
     let live = LiveCat::new();
     let placed = live.clone();
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![current_settings, menu::open_menu])
+        .invoke_handler(tauri::generate_handler![
+            menu::open_menu,
+            studio::current_settings,
+            studio::look_presets,
+            studio::set_look,
+        ])
         .on_window_event(move |window, event| window::follow(window, event, &placed))
         .setup(move |app| {
             app.manage(store::Store::open(app.path().app_config_dir()?));

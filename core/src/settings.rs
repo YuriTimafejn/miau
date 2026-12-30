@@ -2,6 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::look::{Look, Preset};
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Size {
@@ -52,6 +54,9 @@ pub struct Settings {
     pub size: Size,
     pub opacity: Opacity,
     pub style: Style,
+    pub look: Look,
+    /// The last painting that is not a ready coat, so that trying one does not lose it.
+    pub custom: Option<Look>,
     pub click_through: bool,
     /// Top left corner of the window, in screen pixels.
     pub position: Option<(i32, i32)>,
@@ -66,6 +71,8 @@ impl Default for Settings {
             size: Size::default(),
             opacity: Opacity::default(),
             style: Style::default(),
+            look: Look::default(),
+            custom: None,
             click_through: false,
             position: None,
             visible: true,
@@ -94,6 +101,14 @@ impl Settings {
 
     pub fn to_json(&self) -> Result<String, serde_json::Error> {
         serde_json::to_string_pretty(self)
+    }
+
+    pub fn paint(&mut self, look: Look) {
+        self.look = look;
+        let ready_made = Preset::ALL.iter().any(|preset| preset.look() == self.look);
+        if !ready_made {
+            self.custom = Some(self.look);
+        }
     }
 
     pub fn apply(&mut self, choice: Choice) {
@@ -201,6 +216,39 @@ mod tests {
         let settings = Settings::from_json(r#"{"style":"pixel"}"#).unwrap();
         assert_eq!(settings.style, Style::Pixel);
         assert_eq!(settings.size, Size::Medium);
+    }
+
+    #[test]
+    fn the_look_is_saved() {
+        let settings = Settings {
+            look: Preset::Tuxedo.look(),
+            ..Settings::default()
+        };
+        let text = settings.to_json().unwrap();
+        assert_eq!(Settings::from_json(&text).unwrap().look, settings.look);
+    }
+
+    fn painted() -> Look {
+        Look {
+            chest: Preset::Black.look().chest,
+            ..Preset::Orange.look()
+        }
+    }
+
+    #[test]
+    fn a_ready_coat_keeps_the_personal_one_aside() {
+        let mut settings = Settings::default();
+        settings.paint(painted());
+        settings.paint(Preset::White.look());
+        assert_eq!(settings.look, Preset::White.look());
+        assert_eq!(settings.custom, Some(painted()));
+    }
+
+    #[test]
+    fn ready_coats_alone_make_no_personal_one() {
+        let mut settings = Settings::default();
+        settings.paint(Preset::Gray.look());
+        assert_eq!(settings.custom, None);
     }
 
     #[test]
