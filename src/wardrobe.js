@@ -32,11 +32,16 @@ function slotLine([slot, title], items, send) {
     dyes,
   ]);
 
+  // The list shows the choice of the person. The colours are those of the item seen, which a mod
+  // may have put over that choice.
   function show({ outfit, pieces }) {
-    const item = choices.find((one) => one.id === outfit.worn[slot]);
-    select.value = item?.id ?? "";
-    const colors = pieces[slot]?.colors;
-    const pickers = item ? item.colors.map((dye) => dyePicker(item, dye, colors[dye.key], send)) : [];
+    const chosen = outfit.worn[slot];
+    select.value = choices.some((one) => one.id === chosen) ? chosen : "";
+    const piece = pieces[slot];
+    const seen = choices.find((one) => one.id === piece?.id);
+    if (!seen) return dyes.replaceChildren();
+    const pickers = seen.colors.map((dye) => dyePicker(seen, dye, piece.colors[dye.key], send));
+    if (seen.id !== chosen) pickers.unshift(element("span", { textContent: `${seen.name} (mod)` }));
     dyes.replaceChildren(...pickers);
   }
 

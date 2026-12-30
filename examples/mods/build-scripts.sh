@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the JavaScript and Python example mods. Linux x86_64 only.
+# Builds the JavaScript and Python example mods. Linux x86_64 with glibc 2.39 or newer only.
 # The compilers are downloaded into .tools/ of the project: nothing is installed in the system.
 set -euo pipefail
 

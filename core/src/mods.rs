@@ -8,7 +8,7 @@ use crate::cat::{Button, Hand, Reaction};
 use crate::item::{Slot, is_plain_name};
 
 /// The version of events and commands. It grows when a mod may need the new ones.
-const API: u32 = 1;
+const API: u32 = 2;
 const MAX_COMMANDS: usize = 8;
 const MAX_BALLOON_CHARS: usize = 80;
 
@@ -52,12 +52,21 @@ impl ModEvent {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ModCommand {
-    Say { text: String },
+    Say {
+        text: String,
+    },
     Hearts,
-    Wear { item: String },
-    TakeOff { item: String },
+    Wear {
+        item: String,
+    },
+    TakeOff {
+        item: String,
+    },
     Sleep,
     Wake,
+    /// Since api 2. The cat moves its head to music that only it hears.
+    Dance,
+    StopDancing,
 }
 
 /// The reply of a mod: a JSON list of commands, or nothing.
@@ -126,36 +135,59 @@ impl ModManifest {
     }
 }
 
-/// What mods put on for now, oldest first. It is not saved and does not change the choice of the
-/// person: the newest item of a slot is seen.
+/// What mods put on and make the cat do for now. It is not saved and does not change the choice of
+/// the person.
 #[derive(Debug, Default)]
-pub struct Lent(Vec<(Slot, String)>);
+pub struct Lent {
+    /// Oldest first: the newest item of a slot is seen.
+    worn: Vec<(Slot, String)>,
+    /// The mods that want the cat to dance.
+    dancers: BTreeSet<String>,
+}
 
 impl Lent {
     /// `item` is a full id, `mod/item`. Each mod has one item per slot. True if it changed.
     pub fn wear(&mut self, slot: Slot, item: String) -> bool {
         let before = self.by_slot();
         let owner = owner_of(&item);
-        self.0
+        self.worn
             .retain(|(used, worn)| *used != slot || owner_of(worn) != owner);
-        self.0.push((slot, item));
+        self.worn.push((slot, item));
         self.by_slot() != before
     }
 
     /// True if it changed.
     pub fn take_off(&mut self, item: &str) -> bool {
-        let count = self.0.len();
-        self.0.retain(|(_, worn)| worn != item);
-        self.0.len() != count
+        let count = self.worn.len();
+        self.worn.retain(|(_, worn)| worn != item);
+        self.worn.len() != count
     }
 
-    /// Drops the items of the mods that are not in `enabled`.
+    /// True if the cat started to dance.
+    pub fn dance(&mut self, mod_id: &str) -> bool {
+        let before = self.dancing();
+        self.dancers.insert(mod_id.to_string());
+        !before
+    }
+
+    /// True if the cat stopped dancing.
+    pub fn stop_dancing(&mut self, mod_id: &str) -> bool {
+        self.dancers.remove(mod_id) && !self.dancing()
+    }
+
+    pub fn dancing(&self) -> bool {
+        !self.dancers.is_empty()
+    }
+
+    /// Drops what comes from the mods that are not in `enabled`.
     pub fn keep_only(&mut self, enabled: &BTreeSet<String>) {
-        self.0.retain(|(_, item)| enabled.contains(owner_of(item)));
+        self.worn
+            .retain(|(_, item)| enabled.contains(owner_of(item)));
+        self.dancers.retain(|one| enabled.contains(one));
     }
 
     pub fn by_slot(&self) -> BTreeMap<Slot, String> {
-        self.0.iter().cloned().collect()
+        self.worn.iter().cloned().collect()
     }
 }
 
@@ -243,7 +275,7 @@ mod tests {
 
     #[test]
     fn asks_to_update_for_a_newer_mod() {
-        let error = ModManifest::parse("party", r#"{"api":2,"name":"x"}"#).unwrap_err();
+        let error = ModManifest::parse("party", r#"{"api":3,"name":"x"}"#).unwrap_err();
         assert!(error.contains("atualize"), "{error}");
     }
 
@@ -279,5 +311,20 @@ mod tests {
         lent.wear(Slot::Head, "one/hat".into());
         lent.keep_only(&BTreeSet::new());
         assert_eq!(worn(&lent), None);
+    }
+
+    #[test]
+    fn dances_until_every_dancing_mod_stops_or_is_turned_off() {
+        assert_eq!(
+            commands(r#"[{"kind":"dance"},{"kind":"stop_dancing"}]"#),
+            vec![ModCommand::Dance, ModCommand::StopDancing]
+        );
+        let mut lent = Lent::default();
+        assert!(lent.dance("one"));
+        assert!(!lent.dance("two"), "already dancing");
+        assert!(!lent.stop_dancing("one"), "the other mod still dances");
+        assert!(lent.dancing());
+        lent.keep_only(&BTreeSet::new());
+        assert!(!lent.dancing());
     }
 }

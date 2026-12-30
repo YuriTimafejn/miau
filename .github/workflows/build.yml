@@ -57,11 +57,14 @@ jobs:
 
       - run: npm ci
 
-      - name: Build the example mod
+      - name: Build the Rust example mods
+        shell: bash
         run: |
           rustup target add wasm32-unknown-unknown
-          cargo build --release --target wasm32-unknown-unknown --manifest-path examples/mods/carinho/Cargo.toml
-          cp examples/mods/carinho/target/wasm32-unknown-unknown/release/carinho.wasm examples/mods/carinho/plugin.wasm
+          for id in carinho curtindo-um-som; do
+            cargo build --release --target wasm32-unknown-unknown --manifest-path examples/mods/$id/Cargo.toml
+            cp examples/mods/$id/target/wasm32-unknown-unknown/release/${id//-/_}.wasm examples/mods/$id/plugin.wasm
+          done
 
       - name: Test
         shell: bash
@@ -69,13 +72,6 @@ jobs:
           npm test
           cargo test -p miau-core
           cargo test -p miau-host --lib --test rust_example -- --include-ignored
-
-      # The compiled mods run on every system, but the Python compiler does not.
-      - name: Test the JavaScript and Python example mods
-        if: runner.os == 'Linux'
-        run: |
-          examples/mods/build-scripts.sh
-          cargo test -p miau-host --test script_examples -- --include-ignored
 
       - name: Lint
         run: cargo clippy --all-targets -- -D warnings
@@ -85,3 +81,23 @@ jobs:
         with:
           args: ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
           uploadWorkflowArtifacts: true
+
+  # A job apart: the compilers need a newer Linux than the one of the installers.
+  # The mods they build run on every system.
+  script-mods:
+    name: JavaScript and Python mods
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build and test
+        run: |
+          examples/mods/build-scripts.sh
+          cargo test -p miau-host --test script_examples -- --include-ignored

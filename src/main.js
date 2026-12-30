@@ -7,6 +7,7 @@ const BREATH_MILLISECONDS = 1200;
 const PETTING_MILLISECONDS = 700;
 const HEARTS_MILLISECONDS = 1500;
 const BALLOON_MILLISECONDS = 4000;
+const BEAT_MILLISECONDS = 450;
 
 const stage = document.getElementById("stage");
 const vector = document.getElementById("vector");
@@ -19,6 +20,7 @@ let visible = true;
 let renderScheduled = false;
 const petting = createPetting();
 let breathing;
+let beating;
 let drawing = false;
 let outdated = false;
 
@@ -94,6 +96,16 @@ function obey(cat, { kind, text }) {
   releaseTimers.balloon = setTimeout(() => (balloon.hidden = true), BALLOON_MILLISECONDS);
 }
 
+// A mod can make the cat dance. The beat is timed here, not in CSS, so the pixel style has it too.
+function setDancing(cat, dancing) {
+  if (cat.classList.contains("dancing") === dancing) return;
+  clearInterval(beating);
+  cat.classList.remove("beat");
+  setState(cat, "dancing", dancing);
+  if (!dancing) return;
+  beating = setInterval(() => setState(cat, "beat", !cat.classList.contains("beat")), BEAT_MILLISECONDS);
+}
+
 function setSleeping(cat, sleeping) {
   clearInterval(breathing);
   cat.classList.remove("breath-in", "on-mouse");
@@ -131,6 +143,7 @@ function applySettings(cat, settings) {
   const { style, opacity } = settings;
   paint(cat, settings);
   dress(cat, settings);
+  setDancing(cat, settings.dancing ?? false);
   pixelStyle = style === "pixel";
   visible = settings.visible ?? true;
   stage.style.opacity = OPACITIES[opacity];
