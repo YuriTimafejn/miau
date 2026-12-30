@@ -34,6 +34,7 @@ pub enum Reaction {
     Looked(Offset),
     Click(Button),
     FallAsleep,
+    Petted,
 }
 
 const LEFT_HAND_KEYS: &[&str] = &[
@@ -168,6 +169,24 @@ impl Cat {
         std::mem::take(&mut self.sleeping).then_some(Reaction::WakeUp)
     }
 
+    /// A caress. A sleeping cat does not notice it.
+    pub fn pet(&mut self, now: Duration) -> Option<Reaction> {
+        if self.sleeping {
+            return None;
+        }
+        self.last_activity = now;
+        Some(Reaction::Petted)
+    }
+
+    /// Sends the cat to sleep before its time.
+    pub fn nap(&mut self) -> Option<Reaction> {
+        if self.sleeping {
+            return None;
+        }
+        self.sleeping = true;
+        Some(Reaction::FallAsleep)
+    }
+
     /// `centre` is where the cat's face is on the screen.
     pub fn placed_at(&mut self, centre: (f64, f64)) {
         self.eyes.centre = Some(centre);
@@ -188,11 +207,10 @@ impl Cat {
 
     pub fn tick(&mut self, now: Duration) -> Option<Reaction> {
         let idle = now.saturating_sub(self.last_activity);
-        if self.sleeping || idle < self.sleep_after {
+        if idle < self.sleep_after {
             return None;
         }
-        self.sleeping = true;
-        Some(Reaction::FallAsleep)
+        self.nap()
     }
 
     fn hand_for(&mut self, key: &str) -> Hand {
@@ -368,6 +386,28 @@ mod tests {
             sleeping.clicked(Button::Left, at(40)),
             vec![Reaction::WakeUp, Reaction::Click(Button::Left)]
         );
+    }
+
+    #[test]
+    fn petting_an_awake_cat_is_activity() {
+        let mut cat = cat();
+        assert_eq!(cat.pet(at(20)), Some(Reaction::Petted));
+        assert_eq!(cat.tick(at(30)), None);
+    }
+
+    #[test]
+    fn a_sleeping_cat_is_not_petted_awake() {
+        let mut cat = cat();
+        cat.tick(at(30));
+        assert_eq!(cat.pet(at(31)), None);
+    }
+
+    #[test]
+    fn can_be_sent_to_sleep_once() {
+        let mut cat = cat();
+        assert_eq!(cat.nap(), Some(Reaction::FallAsleep));
+        assert_eq!(cat.nap(), None);
+        assert_eq!(cat.activity(at(1)), Some(Reaction::WakeUp));
     }
 
     fn looking(x: i8, y: i8) -> Reaction {

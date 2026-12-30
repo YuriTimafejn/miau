@@ -1,5 +1,7 @@
 //! What the person chose in the menu, and how it survives a restart.
 
+use std::collections::BTreeSet;
+
 use serde::{Deserialize, Serialize};
 
 use crate::look::{Look, Preset};
@@ -59,6 +61,8 @@ pub struct Settings {
     /// The last painting that is not a ready coat, so that trying one does not lose it.
     pub custom: Option<Look>,
     pub outfit: Outfit,
+    /// Ids of the mods turned on. A mod starts off.
+    pub mods: BTreeSet<String>,
     pub click_through: bool,
     /// Top left corner of the window, in screen pixels.
     pub position: Option<(i32, i32)>,
@@ -76,6 +80,7 @@ impl Default for Settings {
             look: Look::default(),
             custom: None,
             outfit: Outfit::default(),
+            mods: BTreeSet::new(),
             click_through: false,
             position: None,
             visible: true,

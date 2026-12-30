@@ -1,0 +1,5 @@
+{
+  "name": "Teclado rosa",
+  "slot": "keyboard",
+  "colors": [{ "key": "main", "label": "Caixa", "default": "#f4a6c0" }]
+}

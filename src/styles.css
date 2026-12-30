@@ -34,3 +34,20 @@ body {
 [hidden] {
   display: none;
 }
+
+#balloon {
+  position: absolute;
+  z-index: 2;
+  top: 2px;
+  right: 2px;
+  max-width: 55%;
+  margin: 0;
+  padding: 4px 8px;
+  border: 2px solid #492f22;
+  border-radius: 10px;
+  background: #fff;
+  color: #492f22;
+  font: 12px/1.25 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}

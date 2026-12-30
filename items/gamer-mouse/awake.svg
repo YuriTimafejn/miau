@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200">
+  <path class="outline" d="M197 158 H218 L223 176 C223 188 217 194 207 194 C197 194 191 188 192 176 Z" style="fill: var(--dye-body)"/>
+  <path d="M207 180 V194 M193 177 H222" fill="none" style="stroke: var(--dye-light)" stroke-width="3"/>
+  <rect x="204" y="180" width="6" height="10" rx="3" style="fill: var(--dye-light)"/>
+  <path class="light-left" d="M205 192 C198 191 195 187 196 179 H205 Z" style="fill: var(--dye-light)"/>
+  <path class="light-right" d="M210 192 C217 191 220 187 219 179 H210 Z" style="fill: var(--dye-light)"/>
+</svg>

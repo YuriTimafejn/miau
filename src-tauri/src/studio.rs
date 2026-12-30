@@ -8,6 +8,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
 
 use crate::closet::Closet;
+use crate::mods::Mods;
 use crate::store::Store;
 
 const LABEL: &str = "look";
@@ -25,9 +26,10 @@ impl View {
     pub(crate) fn of(app: &AppHandle, settings: Settings) -> Self {
         View {
             colors: settings.look.colors(),
-            pieces: settings
-                .outfit
-                .pieces(&app.state::<Closet>().lock().wardrobe),
+            pieces: settings.outfit.pieces(
+                &app.state::<Closet>().lock().wardrobe,
+                &app.state::<Mods>().lent(),
+            ),
             settings,
         }
     }
@@ -68,8 +70,8 @@ pub(crate) fn current_settings(app: AppHandle, store: State<'_, Store>) -> View 
 
 // Async: reading the folders must not hold the thread that draws the windows.
 #[tauri::command(async)]
-pub(crate) fn list_items(closet: State<'_, Closet>) -> Catalog {
-    let loaded = closet.reload();
+pub(crate) fn list_items(closet: State<'_, Closet>, store: State<'_, Store>) -> Catalog {
+    let loaded = closet.reload(&store.settings().mods);
     Catalog {
         items: loaded.wardrobe.items().cloned().collect(),
         rejected: loaded.rejected.clone(),
@@ -132,7 +134,7 @@ fn find(app: &AppHandle, id: &str) -> Result<Item, String> {
 }
 
 /// Tells every window about a change.
-fn publish(app: &AppHandle, settings: Settings) -> Result<(), String> {
+pub(crate) fn publish(app: &AppHandle, settings: Settings) -> Result<(), String> {
     app.emit("settings", View::of(app, settings))
         .map_err(|error| error.to_string())
 }

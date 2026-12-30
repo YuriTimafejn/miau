@@ -1,6 +1,6 @@
 // The clothes section of the studio: one line per slot, with the colours of the item worn.
 
-import { colorPicker, element } from "./dom.js";
+import { colorPicker, element, note } from "./dom.js";
 
 // Keys follow `miau_core::Slot`.
 const SLOTS = [
@@ -8,6 +8,8 @@ const SLOTS = [
   ["face", "Rosto"],
   ["neck", "Pescoço"],
   ["body", "Corpo"],
+  ["keyboard", "Teclado"],
+  ["mouse", "Mouse"],
 ];
 
 function dyePicker(item, { key, label }, value, send) {
@@ -49,7 +51,7 @@ export function createWardrobe({ items, rejected, folder }, send) {
   return {
     nodes: [
       ...lines.map((line) => line.node),
-      ...notes.map((note) => element("p", { className: "note", textContent: note })),
+      ...notes.map(note),
     ],
     show: (view) => lines.forEach((line) => line.show(view)),
   };

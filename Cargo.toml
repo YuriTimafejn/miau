@@ -1,5 +1,6 @@
 [workspace]
-members = ["core", "src-tauri"]
+members = ["core", "host", "src-tauri"]
+exclude = ["examples"]
 resolver = "3"
 
 [profile.release]

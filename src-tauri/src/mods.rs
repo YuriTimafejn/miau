@@ -1,0 +1,292 @@
+//! The mods: which are installed, which are on, and the thread that runs their logic.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::thread;
+
+use miau_core::{Lent, ModCommand, ModEvent, ModManifest, Reaction, Slot};
+use miau_host::LogicMod;
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager, State};
+
+use crate::closet::{Closet, read_capped, subfolders};
+use crate::store::Store;
+use crate::{LiveCat, emit_reaction, studio, window};
+
+const LOGIC: &str = "plugin.wasm";
+const MAX_MANIFEST_BYTES: u64 = 64 * 1024;
+/// Enough for a mod that carries an interpreter.
+const MAX_LOGIC_BYTES: u64 = 64 * 1024 * 1024;
+/// Events waiting for slow mods. Past this, new ones are dropped.
+const QUEUE: usize = 32;
+
+enum Order {
+    Tell(ModEvent),
+    /// The mods that must be running.
+    Run(BTreeSet<String>),
+}
+
+/// What lasts only while the app runs.
+#[derive(Default)]
+struct Live {
+    /// Items that mods put on, over the choice of the person.
+    lent: Lent,
+    /// Why a mod was turned off.
+    problems: BTreeMap<String, String>,
+}
+
+pub(crate) struct Mods {
+    folder: PathBuf,
+    orders: SyncSender<Order>,
+    live: Mutex<Live>,
+}
+
+pub(crate) struct Installed {
+    pub(crate) id: String,
+    pub(crate) folder: PathBuf,
+    pub(crate) manifest: ModManifest,
+}
+
+/// The mod folders in `folder`, and why some of them could not be read.
+pub(crate) fn installed(folder: &Path) -> (Vec<Installed>, Vec<String>) {
+    let mut found = Vec::new();
+    let mut rejected = Vec::new();
+    for (id, path) in subfolders(folder) {
+        let manifest = read_capped(&path.join("mod.json"), MAX_MANIFEST_BYTES)
+            .and_then(|read| read.ok_or_else(|| "falta o arquivo mod.json".to_string()))
+            .and_then(|bytes| ModManifest::parse(&id, &String::from_utf8_lossy(&bytes)));
+        match manifest {
+            Ok(manifest) => found.push(Installed {
+                id,
+                folder: path,
+                manifest,
+            }),
+            Err(error) => rejected.push(format!("{id}: {error}")),
+        }
+    }
+    (found, rejected)
+}
+
+impl Mods {
+    fn lock(&self) -> MutexGuard<'_, Live> {
+        self.live.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub(crate) fn lent(&self) -> BTreeMap<Slot, String> {
+        self.lock().lent.by_slot()
+    }
+
+    /// Never waits: a slow mod loses events instead of slowing the cat.
+    pub(crate) fn tell(&self, event: ModEvent) {
+        // A full queue is the expected way to drop an event.
+        let _ = self.orders.try_send(Order::Tell(event));
+    }
+
+    fn run_only(&self, enabled: BTreeSet<String>) {
+        self.lock().lent.keep_only(&enabled);
+        if self.orders.send(Order::Run(enabled)).is_err() {
+            eprintln!("miau: the mods stopped running");
+        }
+    }
+}
+
+/// Registers the mods and starts their thread, running those in `enabled`.
+pub(crate) fn start(app: &AppHandle, folder: PathBuf, enabled: BTreeSet<String>) {
+    let (orders, received) = sync_channel(QUEUE);
+    // Registered before the thread starts: a mod that fails at once looks for it.
+    app.manage(Mods {
+        folder: folder.clone(),
+        orders,
+        live: Mutex::default(),
+    });
+    app.state::<Mods>().run_only(enabled);
+    let app = app.clone();
+    thread::spawn(move || run(app, &folder, received));
+}
+
+/// Owns the loaded mods. Only this thread calls them.
+fn run(app: AppHandle, folder: &Path, orders: Receiver<Order>) {
+    let mut running: Vec<LogicMod> = Vec::new();
+    for order in orders {
+        match order {
+            Order::Run(enabled) => {
+                running.retain(|one| enabled.contains(one.id()));
+                for id in enabled {
+                    if running.iter().any(|one| one.id() == id) {
+                        continue;
+                    }
+                    match load(&folder.join(&id), &id) {
+                        Ok(Some(mut loaded)) => {
+                            if hand(&app, &mut loaded, &ModEvent::Start) {
+                                running.push(loaded);
+                            }
+                        }
+                        Ok(None) => {}
+                        Err(error) => turn_off(&app, &id, error),
+                    }
+                }
+            }
+            Order::Tell(event) => running.retain_mut(|one| hand(&app, one, &event)),
+        }
+    }
+}
+
+/// Tells one mod and does what it asks. False when the mod failed and was turned off.
+fn hand(app: &AppHandle, one: &mut LogicMod, event: &ModEvent) -> bool {
+    match one.tell(event).and_then(|commands| obey_all(app, commands)) {
+        Ok(()) => true,
+        Err(error) => {
+            turn_off(app, one.id(), error);
+            false
+        }
+    }
+}
+
+/// `None` for a mod that only brings items.
+fn load(folder: &Path, id: &str) -> Result<Option<LogicMod>, String> {
+    read_capped(&folder.join(LOGIC), MAX_LOGIC_BYTES)?
+        .map(|wasm| LogicMod::load(id, wasm))
+        .transpose()
+}
+
+/// Runs a reply, and redraws once at most. An error here is the fault of the mod.
+fn obey_all(app: &AppHandle, commands: Vec<ModCommand>) -> Result<(), String> {
+    let mut dressed = false;
+    for command in commands {
+        dressed |= obey(app, command)?;
+    }
+    if dressed {
+        // A window that cannot be drawn is not the fault of the mod: only log it.
+        let settings = app.state::<Store>().settings();
+        if let Err(error) = studio::publish(app, settings) {
+            eprintln!("miau: could not redraw after a mod: {error}");
+        }
+    }
+    Ok(())
+}
+
+/// True when the clothes of the cat changed.
+fn obey(app: &AppHandle, command: ModCommand) -> Result<bool, String> {
+    match command {
+        ModCommand::Say { .. } | ModCommand::Hearts => show(app, command),
+        ModCommand::Wear { item } => {
+            let slot: Slot = app
+                .state::<Closet>()
+                .lock()
+                .wardrobe
+                .get(&item)
+                .map(|found| found.slot)
+                .ok_or_else(|| format!("item que o mod não tem: {item}"))?;
+            return Ok(app.state::<Mods>().lock().lent.wear(slot, item));
+        }
+        ModCommand::TakeOff { item } => {
+            return Ok(app.state::<Mods>().lock().lent.take_off(&item));
+        }
+        // What a mod causes is not told back to any mod, so they cannot loop.
+        ModCommand::Sleep => {
+            let reaction = app.state::<LiveCat>().lock().0.nap();
+            reaction.into_iter().for_each(|one| emit_reaction(app, one));
+        }
+        ModCommand::Wake => {
+            let reaction: Option<Reaction> = {
+                let cat = app.state::<LiveCat>();
+                let (mut cat, now) = cat.lock();
+                cat.activity(now)
+            };
+            reaction.into_iter().for_each(|one| emit_reaction(app, one));
+        }
+    }
+    Ok(false)
+}
+
+/// Only `say` and `hearts` reach the window.
+fn show(app: &AppHandle, command: ModCommand) {
+    if let Err(error) = app.emit_to(window::CAT, "mod", command) {
+        eprintln!("miau: could not send the mod request to the window: {error}");
+    }
+}
+
+/// A mod that failed stays off, with the reason shown in the studio.
+fn turn_off(app: &AppHandle, id: &str, error: String) {
+    eprintln!("miau: mod {id} turned off: {error}");
+    let mut was_on = false;
+    let settings = app
+        .state::<Store>()
+        .change(|settings| was_on = settings.mods.remove(id));
+    // Events still queued for a mod that the person turned off are not its fault.
+    if !was_on {
+        return;
+    }
+    let mods = app.state::<Mods>();
+    {
+        let mut live = mods.lock();
+        live.problems.insert(id.to_string(), error);
+        live.lent.keep_only(&settings.mods);
+    }
+    drop(app.state::<Closet>().reload(&settings.mods));
+    // The studio lists the mods once: ask it to read them again.
+    let told = app.emit("mods", ()).map_err(|error| error.to_string());
+    if let Err(error) = told.and_then(|()| studio::publish(app, settings)) {
+        eprintln!("miau: could not redraw after turning a mod off: {error}");
+    }
+}
+
+#[derive(Serialize)]
+pub(crate) struct Card {
+    id: String,
+    #[serde(flatten)]
+    manifest: ModManifest,
+    enabled: bool,
+    problem: Option<String>,
+}
+
+#[derive(Serialize)]
+pub(crate) struct ModList {
+    mods: Vec<Card>,
+    rejected: Vec<String>,
+    folder: String,
+}
+
+// Async: reading the folders must not hold the thread that draws the windows.
+#[tauri::command(async)]
+pub(crate) fn list_mods(mods: State<'_, Mods>, store: State<'_, Store>) -> ModList {
+    let (found, rejected) = installed(&mods.folder);
+    let enabled = store.settings().mods;
+    let live = mods.lock();
+    let cards = found
+        .into_iter()
+        .map(|found| Card {
+            enabled: enabled.contains(&found.id),
+            problem: live.problems.get(&found.id).cloned(),
+            manifest: found.manifest,
+            id: found.id,
+        })
+        .collect();
+    ModList {
+        mods: cards,
+        rejected,
+        folder: mods.folder.display().to_string(),
+    }
+}
+
+#[tauri::command(async)]
+pub(crate) fn set_mod(app: AppHandle, id: String, enabled: bool) -> Result<(), String> {
+    let mods = app.state::<Mods>();
+    if enabled && !installed(&mods.folder).0.iter().any(|found| found.id == id) {
+        return Err(format!("mod não encontrado: {id}"));
+    }
+    mods.lock().problems.remove(&id);
+    let settings = app.state::<Store>().change(|settings| {
+        if enabled {
+            settings.mods.insert(id);
+        } else {
+            settings.mods.remove(&id);
+        }
+    });
+    // The items come first: a mod may wear one on its first event.
+    drop(app.state::<Closet>().reload(&settings.mods));
+    mods.run_only(settings.mods.clone());
+    studio::publish(&app, settings)
+}

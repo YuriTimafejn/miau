@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200">
+  <rect class="outline" x="22" y="156" width="154" height="36" rx="5" style="fill: var(--dye-case)"/>
+  <path d="M30 165 H168 M30 175 H168" fill="none" style="stroke: var(--dye-keys)" stroke-width="7" stroke-dasharray="9 3"/>
+  <path d="M30 185 H56 M140 185 H168" fill="none" style="stroke: var(--dye-keys)" stroke-width="7" stroke-dasharray="11 3"/>
+  <path d="M60 185 H136" fill="none" style="stroke: var(--dye-accent)" stroke-width="7"/>
+  <path d="M30 165 H39 M159 175 H168" fill="none" style="stroke: var(--dye-accent)" stroke-width="7"/>
+  <rect class="light-left" x="62" y="181" width="26" height="8" rx="3" fill="#ffd84d"/>
+  <rect class="light-right" x="108" y="181" width="26" height="8" rx="3" fill="#ffd84d"/>
+</svg>

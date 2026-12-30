@@ -5,10 +5,13 @@ import { drawPixelated } from "./pixel.js";
 const TAP_MILLISECONDS = 110;
 const BREATH_MILLISECONDS = 1200;
 const PETTING_MILLISECONDS = 700;
+const HEARTS_MILLISECONDS = 1500;
+const BALLOON_MILLISECONDS = 4000;
 
 const stage = document.getElementById("stage");
 const vector = document.getElementById("vector");
 const canvas = document.getElementById("pixel");
+const balloon = document.getElementById("balloon");
 const releaseTimers = {};
 const OPACITIES = { full: 1, three_quarters: 0.75, half: 0.5 };
 let pixelStyle = false;
@@ -74,7 +77,21 @@ function pet(cat, event) {
   if (cat.classList.contains("sleeping")) return;
   const overHead = Boolean(event.target.closest("#layer-head"));
   const caress = petting.move(event.timeStamp, { overHead, buttons: event.buttons });
-  if (caress) press(cat, "petted", PETTING_MILLISECONDS);
+  if (!caress) return;
+  // One caress for the core and the mods, however long it lasts.
+  if (!cat.classList.contains("petted")) {
+    window.__TAURI__?.core.invoke("pet").catch((error) => console.error("miau: pet failed", error));
+  }
+  press(cat, "petted", PETTING_MILLISECONDS);
+}
+
+// Requests of a mod. The text is shown as text, never as markup.
+function obey(cat, { kind, text }) {
+  if (kind === "hearts") return press(cat, "loved", HEARTS_MILLISECONDS);
+  balloon.textContent = text;
+  balloon.hidden = false;
+  clearTimeout(releaseTimers.balloon);
+  releaseTimers.balloon = setTimeout(() => (balloon.hidden = true), BALLOON_MILLISECONDS);
 }
 
 function setSleeping(cat, sleeping) {
@@ -131,6 +148,7 @@ async function start() {
   const tauri = window.__TAURI__;
   if (!tauri) {
     window.previewReaction = (reaction) => react(cat, reaction);
+    window.previewRequest = (request) => obey(cat, request);
     window.previewSettings = (settings) => applySettings(cat, settings);
     return;
   }
@@ -139,6 +157,7 @@ async function start() {
     if (event.button === 2) tauri.core.invoke("open_menu");
   });
   await tauri.event.listen("cat", ({ payload }) => react(cat, payload));
+  await tauri.event.listen("mod", ({ payload }) => obey(cat, payload));
   await tauri.event.listen("settings", ({ payload }) => applySettings(cat, payload));
   applySettings(cat, await tauri.core.invoke("current_settings"));
 }

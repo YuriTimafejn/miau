@@ -43,8 +43,15 @@ impl Outfit {
     }
 
     /// The pieces to draw. An item that is no longer in the wardrobe is left out.
-    pub fn pieces(&self, wardrobe: &Wardrobe) -> BTreeMap<Slot, Piece> {
-        self.worn
+    /// `lent` is what mods put on for now: it covers the choice of the person.
+    pub fn pieces(
+        &self,
+        wardrobe: &Wardrobe,
+        lent: &BTreeMap<Slot, String>,
+    ) -> BTreeMap<Slot, Piece> {
+        let mut shown = self.worn.clone();
+        shown.extend(lent.clone());
+        shown
             .iter()
             .filter_map(|(&slot, id)| {
                 let item = wardrobe.get(id).filter(|item| item.slot == slot)?;
@@ -85,7 +92,7 @@ mod tests {
     }
 
     fn worn_color(outfit: &Outfit) -> Color {
-        outfit.pieces(&wardrobe())[&Slot::Head].colors["main"]
+        outfit.pieces(&wardrobe(), &BTreeMap::new())[&Slot::Head].colors["main"]
     }
 
     #[test]
@@ -96,7 +103,7 @@ mod tests {
         assert_eq!(outfit.worn.len(), 1);
         assert_eq!(outfit.worn[&Slot::Head], "other-hat");
         outfit.take_off(Slot::Head);
-        assert!(outfit.pieces(&wardrobe()).is_empty());
+        assert!(outfit.pieces(&wardrobe(), &BTreeMap::new()).is_empty());
     }
 
     #[test]
@@ -119,9 +126,20 @@ mod tests {
     }
 
     #[test]
+    fn a_lent_item_covers_the_choice_without_replacing_it() {
+        let mut outfit = Outfit::default();
+        outfit.wear(&hat("red-hat"));
+        outfit.dye(&hat("red-hat"), "main", color("#000000"));
+        let lent = BTreeMap::from([(Slot::Head, "other-hat".to_string())]);
+        let pieces = outfit.pieces(&wardrobe(), &lent);
+        assert_eq!(pieces[&Slot::Head].colors["main"], color("#d94f4f"));
+        assert_eq!(outfit.worn[&Slot::Head], "red-hat");
+    }
+
+    #[test]
     fn leaves_out_an_item_that_disappeared() {
         let mut outfit = Outfit::default();
         outfit.wear(&hat("deleted-hat"));
-        assert!(outfit.pieces(&wardrobe()).is_empty());
+        assert!(outfit.pieces(&wardrobe(), &BTreeMap::new()).is_empty());
     }
 }

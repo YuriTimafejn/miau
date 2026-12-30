@@ -16,6 +16,9 @@ pub enum Slot {
     Face,
     Neck,
     Body,
+    /// Keyboard and mouse replace the drawing of the cat's own.
+    Keyboard,
+    Mouse,
 }
 
 /// A part of an item that the person can dye. The art reads it as `var(--dye-key)`.
@@ -68,7 +71,7 @@ impl std::fmt::Display for ItemError {
 impl std::error::Error for ItemError {}
 
 /// Ids and colour keys end up in file paths and CSS names: keep them plain.
-fn is_plain_name(text: &str) -> bool {
+pub(crate) fn is_plain_name(text: &str) -> bool {
     !text.is_empty()
         && text.len() <= 40
         && text
@@ -77,6 +80,14 @@ fn is_plain_name(text: &str) -> bool {
 }
 
 impl Item {
+    /// The item as part of a mod, so that two mods can use the same folder name.
+    pub fn owned_by(self, owner: &str) -> Self {
+        Item {
+            id: format!("{owner}/{}", self.id),
+            ..self
+        }
+    }
+
     pub fn parse(id: &str, files: ItemFiles<'_>) -> Result<Self, ItemError> {
         let refuse = |reason: &str| Err(ItemError(reason.to_string()));
         if !is_plain_name(id) {
@@ -172,6 +183,16 @@ pub(crate) mod tests {
     fn keeps_groups_colors_and_the_cat_outline() {
         let body = r##"<g transform="rotate(5 1 1)"><path class="outline" d="M0 0" fill="#fff" style="fill: var(--main); stroke-width: 2"/></g>"##;
         assert_eq!(drawing_of(body).unwrap(), body);
+    }
+
+    #[test]
+    fn keeps_the_lights_of_a_keyboard_or_mouse() {
+        let body =
+            r#"<path class="light-left mark" d="M0 0"/><path class="light-right" d="M1 1"/>"#;
+        assert_eq!(
+            drawing_of(body).unwrap(),
+            r#"<path class="light-left" d="M0 0"/><path class="light-right" d="M1 1"/>"#
+        );
     }
 
     #[test]

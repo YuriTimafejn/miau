@@ -3,6 +3,8 @@
   <style>
     /* The app overrides these on the root. The values here are the orange cat. */
     #cat { --body: #f4a259; --body-mark: #b77943; --ears: #f4a259; --ears-mark: #b77943; --tail: #f4a259; --tail-mark: #b77943; --paws: #ffe8cc; --paws-mark: #bfae99; --belly: #ffe8cc; --pink: #f28ca0; --line: #492f22; --face: #492f22; --eye: #4a2f22; }
+    /* An item worn on the desk takes the place of the standard drawing. */
+    .wear[data-desk]:not(:empty) ~ .standard { display: none; }
     .outline { stroke: var(--line); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
     .fur { fill: var(--body); }
     .ear { fill: var(--ears); }
@@ -19,13 +21,13 @@
     .ear-stripe { fill: none; stroke: var(--ears-mark); stroke-width: 4; stroke-linecap: round; }
     .face { fill: none; stroke: var(--face); stroke-width: 3; stroke-linecap: round; }
     #layer-sleeping, #zzz, #key-light-left, #key-light-right, #button-light-left, #button-light-right { display: none; }
-    .sleeping #layer-tail, .sleeping #layer-body, .sleeping #layer-head, .sleeping [data-pose="awake"], .sleeping #layer-paws { display: none; }
+    .sleeping #layer-tail, .sleeping #layer-body, .sleeping #layer-head, .sleeping [data-pose="awake"]:not([data-desk]), .sleeping #layer-paws { display: none; }
     #eyes-closed, #hearts { display: none; }
     #eyes-open { transform: translate(var(--gaze-x, 0px), var(--gaze-y, 0px)); }
     #layer-head { transform-origin: 120px 115px; transition: transform 0.2s ease-out; }
     .petted #layer-head { transform: rotate(7deg); }
     .petted #eyes-open { display: none; }
-    .petted #eyes-closed, .petted #hearts { display: inline; }
+    .petted #eyes-closed, .petted #hearts, .loved #hearts { display: inline; }
     .sleeping #layer-sleeping, .sleeping #zzz { display: inline; }
     #sleeper { transform-origin: 105px 172px; transition: transform 1.1s ease-in-out; }
     .breath-in #sleeper { transform: scale(1.02, 1.05); }
@@ -35,6 +37,9 @@
     #cat-mouse { transform: translate(var(--mouse-x, 0px), var(--mouse-y, 0px)); }
     .click-left #button-light-left, .click-right #button-light-right { display: inline; }
     .tap-left #key-light-left, .tap-right #key-light-right { display: inline; }
+    .wear .light-left, .wear .light-right { display: none; }
+    .tap-left [data-slot="keyboard"] .light-left, .tap-right [data-slot="keyboard"] .light-right,
+    .click-left [data-slot="mouse"] .light-left, .click-right [data-slot="mouse"] .light-right { display: inline; }
   </style>
   <g id="layer-tail">
     <path d="M182 150 C232 150 228 96 205 100" fill="none" style="stroke: var(--line)" stroke-width="22" stroke-linecap="round"/>
@@ -83,17 +88,23 @@
   </g>
   <g class="wear" data-slot="neck" data-pose="awake"></g>
   <g id="layer-keyboard">
+    <g class="wear" data-slot="keyboard" data-pose="awake" data-desk=""></g>
+    <g class="standard">
     <rect class="outline" x="22" y="156" width="154" height="36" rx="10" fill="#8ea7e9"/>
     <path d="M34 167 H164 M34 180 H164" fill="none" stroke="#e8eeff" stroke-width="8" stroke-linecap="round" stroke-dasharray="5 11"/>
     <rect id="key-light-left" x="62" y="174" width="26" height="12" rx="4" fill="#ffd84d"/>
     <rect id="key-light-right" x="120" y="174" width="26" height="12" rx="4" fill="#ffd84d"/>
+    </g>
   </g>
   <g id="layer-mouse">
     <g id="cat-mouse">
+      <g class="wear" data-slot="mouse" data-pose="awake" data-desk=""></g>
+      <g class="standard">
       <rect class="outline" x="194" y="158" width="27" height="36" rx="13" fill="#fff"/>
+      <path class="stroke" d="M207.5 193 V177 M195 177 H220"/>
       <path id="button-light-left" d="M206 192 C199 192 196 187 196 179 H206 Z" fill="#ffd84d"/>
       <path id="button-light-right" d="M209 192 C216 192 219 187 219 179 H209 Z" fill="#ffd84d"/>
-      <path class="stroke" d="M207.5 193 V177 M195 177 H220"/>
+      </g>
     </g>
   </g>
   <g id="layer-paws">

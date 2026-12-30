@@ -57,10 +57,18 @@ jobs:
 
       - run: npm ci
 
+      - name: Build the example mod
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo build --release --target wasm32-unknown-unknown --manifest-path examples/mods/carinho/Cargo.toml
+          cp examples/mods/carinho/target/wasm32-unknown-unknown/release/carinho.wasm examples/mods/carinho/plugin.wasm
+
       - name: Test
+        shell: bash
         run: |
           npm test
           cargo test -p miau-core
+          cargo test -p miau-host -- --include-ignored
 
       - name: Lint
         run: cargo clippy --all-targets -- -D warnings

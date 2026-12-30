@@ -1,0 +1,9 @@
+{
+  "name": "Teclado mecânico",
+  "slot": "keyboard",
+  "colors": [
+    { "key": "case", "label": "Caixa", "default": "#35323d" },
+    { "key": "keys", "label": "Teclas", "default": "#e9e6f2" },
+    { "key": "accent", "label": "Destaque", "default": "#f28c5a" }
+  ]
+}

@@ -1,0 +1,77 @@
+# Como criar mods
+
+Um mod é uma pasta. O nome da pasta é o identificador: letras minúsculas, números e hífen.
+
+```
+meu-mod/
+  mod.json      nome, autor e descrição
+  plugin.wasm   a lógica (opcional)
+  items/        itens do mod (opcional), no formato de items.md
+```
+
+Copie a pasta para a pasta `mods` do Miau e reabra a janela "Personalizar gato…". Todo mod começa
+desligado. Um mod só com `items/` serve para trocar teclado, mouse ou roupas. O nome da pasta
+identifica o mod: se você o mudar, a pessoa perde a ativação e as cores escolhidas.
+
+```json
+{ "api": 1, "name": "Carinho com laço", "author": "Miau", "description": "O que o mod faz." }
+```
+
+`api` é a versão dos avisos e pedidos que o mod usa. Hoje é `1`. Um Miau mais antigo recusa um mod de
+versão maior.
+
+## Lógica
+
+`plugin.wasm` é um plugin do [Extism](https://extism.org). Ele exporta a função `on_event`. A função
+recebe um aviso em JSON e devolve uma lista de pedidos em JSON, ou nada.
+
+### Avisos
+
+| JSON | Quando |
+|---|---|
+| `{"kind":"start"}` | o mod foi ligado, ou o app abriu com ele ligado |
+| `{"kind":"tap","hand":"left"}` | uma tecla. O mod sabe somente qual pata bateu |
+| `{"kind":"click","button":"right"}` | um clique |
+| `{"kind":"petted"}` | carinho |
+| `{"kind":"sleep"}` e `{"kind":"wake"}` | o gato dormiu ou acordou |
+| `{"kind":"minute","hour":14,"minute":5}` | uma vez por minuto, com a hora local |
+
+**Ignore os avisos e os campos que você não conhece.** Versões novas do Miau podem criar outros.
+O que um mod faz o gato fazer não é avisado a nenhum mod.
+
+Um mod nunca recebe quais teclas foram digitadas, nem a posição do ponteiro.
+
+### Pedidos
+
+| JSON | O que o gato faz |
+|---|---|
+| `{"kind":"say","text":"Oi"}` | balão com até 80 caracteres |
+| `{"kind":"hearts"}` | solta corações |
+| `{"kind":"wear","item":"laco"}` | veste um item da pasta `items` do mod |
+| `{"kind":"take_off","item":"laco"}` | tira o item |
+| `{"kind":"sleep"}` e `{"kind":"wake"}` | dorme ou acorda |
+
+O item vestido por um mod cobre a escolha da pessoa sem apagá-la. Ele sai quando o mod é desligado
+ou o app fecha. Se dois mods vestem o mesmo lugar, aparece o mais recente. Quando ele sai, volta o
+anterior.
+
+### Limites
+
+- Sem rede e sem arquivos.
+- 250 ms e 64 MB por aviso.
+- Até 8 pedidos por resposta, com 4 KB no total.
+- Se o mod falhar ou passar de um limite, o app o desliga e mostra o motivo.
+
+## Exemplo em Rust
+
+[`examples/mods/carinho`](../examples/mods/carinho): o carinho veste um laço, e ele sai depois de
+um a dois minutos. O mod também traz um teclado rosa.
+
+```sh
+rustup target add wasm32-unknown-unknown
+cd examples/mods/carinho
+cargo build --release --target wasm32-unknown-unknown
+cp target/wasm32-unknown-unknown/release/carinho.wasm plugin.wasm
+```
+
+Depois, copie `mod.json`, `plugin.wasm` e `items/` para `mods/carinho/`.

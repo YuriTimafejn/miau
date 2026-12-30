@@ -1,0 +1,11 @@
+[package]
+name = "miau-host"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[dependencies]
+# Without the default features there is no network code at all.
+extism = { version = "1", default-features = false, features = ["wasmtime-default-features"] }
+miau-core = { path = "../core" }
+serde_json = "1"

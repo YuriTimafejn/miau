@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200">
+  <rect class="outline" x="22" y="156" width="154" height="36" rx="16" style="fill: var(--dye-main)"/>
+  <path d="M36 167 H166 M36 180 H166" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-dasharray="0.1 14"/>
+  <rect class="light-left" x="58" y="173" width="30" height="13" rx="6" fill="#ffd84d"/>
+  <rect class="light-right" x="116" y="173" width="30" height="13" rx="6" fill="#ffd84d"/>
+</svg>
