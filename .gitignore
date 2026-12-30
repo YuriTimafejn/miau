@@ -28,3 +28,6 @@ target
 
 # CodeGraph
 .codegraph
+
+# Compilers downloaded by examples/mods/build-scripts.sh
+.tools

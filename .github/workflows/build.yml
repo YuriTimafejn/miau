@@ -68,7 +68,14 @@ jobs:
         run: |
           npm test
           cargo test -p miau-core
-          cargo test -p miau-host -- --include-ignored
+          cargo test -p miau-host --lib --test rust_example -- --include-ignored
+
+      # The compiled mods run on every system, but the Python compiler does not.
+      - name: Test the JavaScript and Python example mods
+        if: runner.os == 'Linux'
+        run: |
+          examples/mods/build-scripts.sh
+          cargo test -p miau-host --test script_examples -- --include-ignored
 
       - name: Lint
         run: cargo clippy --all-targets -- -D warnings

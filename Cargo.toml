@@ -9,3 +9,10 @@ lto = true
 opt-level = 3
 panic = "abort"
 strip = true
+
+# The compiler that loads the mods is very slow without optimization: seconds for each script mod.
+[profile.dev.package.cranelift-codegen]
+opt-level = 3
+
+[profile.dev.package.regalloc2]
+opt-level = 3
