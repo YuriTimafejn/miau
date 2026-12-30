@@ -84,25 +84,20 @@ jobs:
       - name: Lint
         run: cargo clippy --all-targets -- -D warnings
 
-      # macOS kills an app that runs generated code without permission for it. This signs a test
-      # that loads the mods the way the app is signed: without the permissions it must die.
-      - name: Check that mods run in a signed app
-        if: runner.os == 'macOS'
-        run: |
-          binary=$(cargo test -p miau-host --test rust_example --no-run --message-format=json \
-            | jq -r 'select(.profile.test == true and .target.name == "rust_example") | .executable')
-          codesign --force --sign - --options runtime "$binary"
-          if "$binary" --include-ignored; then
-            echo "The check proves nothing: the mods ran without permission." && exit 1
-          fi
-          codesign --force --sign - --options runtime --entitlements src-tauri/Entitlements.plist "$binary"
-          "$binary" --include-ignored
-
       - name: Build installers
         uses: tauri-apps/tauri-action@v1
         with:
           args: ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
           uploadWorkflowArtifacts: true
+
+      # Without this permission macOS kills the app when a mod with logic is turned on. The
+      # runners do not enforce it, so only the signature can be checked here.
+      - name: Check the permission of the Mac app
+        if: runner.os == 'macOS'
+        run: |
+          app=target/${{ matrix.target && format('{0}/', matrix.target) || '' }}release/bundle/macos/MiAu.app
+          codesign --display --entitlements - "$app" | grep allow-unsigned-executable-memory
+          ls "$app/Contents/Resources/mods/pausa/plugin.wasm"
 
   # A job apart: the compilers need a newer Linux than the one of the installers.
   # The mods they build run on every system.
