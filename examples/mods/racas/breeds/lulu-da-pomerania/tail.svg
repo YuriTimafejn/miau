@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200">
+  <path class="outline" d="M214 126 Q216 136 210 142 Q207 151 200 152 Q194 157 188 152 Q181 151 178 142 Q172 136 174 126 Q172 116 178 110 Q181 101 188 100 Q194 95 200 100 Q207 101 210 110 Q216 116 214 126 Z" style="fill: var(--body)"/><ellipse cx="197" cy="119" rx="10" ry="13" style="fill: var(--tail)"/>
+</svg>

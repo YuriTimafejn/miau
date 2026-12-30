@@ -48,6 +48,8 @@ let latest;
 let look;
 let custom;
 let pet;
+let breeds = [];
+let breed;
 const refreshers = [];
 
 function report(error) {
@@ -56,15 +58,20 @@ function report(error) {
   problem.hidden = false;
 }
 
+function refresh() {
+  refreshers.forEach((one) => one());
+}
+
 function show(view) {
   look = view.look;
   custom = view.custom;
   pet = view.pet;
+  breed = view.breed;
   paint(cat, view);
   dress(cat, view);
   wardrobe.show(view);
   latest = view;
-  refreshers.forEach((refresh) => refresh());
+  refresh();
 }
 
 function send(command, values) {
@@ -131,14 +138,21 @@ function sameLook(one, other) {
 }
 
 // `choose` returns the look of the button, or nothing while there is none to offer.
-function coatButton(label, choose) {
+function lookButton(label, click) {
   const button = element("button", { type: "button", className: "coat", textContent: label });
-  button.addEventListener("click", () => save(choose()));
-  refreshers.push(() => {
-    const offered = choose();
-    button.disabled = !offered;
-    button.setAttribute("aria-pressed", Boolean(offered) && sameLook(offered, look));
-  });
+  button.addEventListener("click", click);
+  return button;
+}
+
+// Pressed when the pet has this look; disabled while there is no look to offer.
+function markOffered(button, offered) {
+  button.disabled = !offered;
+  button.setAttribute("aria-pressed", Boolean(offered) && sameLook(offered, look));
+}
+
+function coatButton(label, choose) {
+  const button = lookButton(label, () => save(choose()));
+  refreshers.push(() => markOffered(button, choose()));
   return button;
 }
 
@@ -158,8 +172,63 @@ function coatRow([value], presets) {
     ...buttons,
     coatButton("Personalizado", () => custom),
   ]);
-  refreshers.push(() => (row.hidden = pet !== value));
+  refreshers.push(() => (row.hidden = pet !== value || (value === "dog" && Boolean(chosenBreed()))));
   return row;
+}
+
+// The breed on the dog. None for the mutt, or when the mod of the breed is off.
+function chosenBreed() {
+  return breeds.find((one) => one.id === breed);
+}
+
+// The breeds come from mods. Their options and coats are made again only when the list or the
+// choice changes: a new publish, such as a dancing mod, must not close an open list.
+function breedControls() {
+  const select = element("select", { id: "breed" });
+  select.addEventListener("change", () => send("set_breed", { id: select.value || null }));
+  const node = element("div", { className: "row" }, [
+    element("label", { htmlFor: select.id, textContent: "Raça" }),
+    select,
+  ]);
+  let listed;
+  refreshers.push(() => {
+    if (listed !== breeds) {
+      listed = breeds;
+      const options = [{ id: "", name: "Vira-lata" }, ...breeds];
+      select.replaceChildren(
+        ...options.map(({ id, name }) => element("option", { value: id, textContent: name })),
+      );
+    }
+    select.value = chosenBreed()?.id ?? "";
+    node.hidden = pet !== "dog";
+  });
+  return node;
+}
+
+function breedCoatRow() {
+  const row = element("div", { className: "row" });
+  let shown;
+  let buttons = [];
+  refreshers.push(() => {
+    const chosen = chosenBreed();
+    if (shown !== chosen) {
+      shown = chosen;
+      const coats = (chosen?.coats ?? []).map(({ name, look: coat }) => [
+        lookButton(name, () => send("set_coat", { look: coat })),
+        () => coat,
+      ]);
+      buttons = [...coats, [lookButton("Personalizado", () => save(custom)), () => custom]];
+      row.replaceChildren(...buttons.map(([button]) => button));
+    }
+    buttons.forEach(([button, offered]) => markOffered(button, offered()));
+    row.hidden = pet !== "dog" || !chosen;
+  });
+  return row;
+}
+
+async function loadBreeds() {
+  breeds = await window.__TAURI__.core.invoke("list_breeds");
+  if (latest) refresh();
 }
 
 async function loadWardrobe() {
@@ -178,6 +247,7 @@ async function toggleMod(id, enabled) {
   try {
     await window.__TAURI__.core.invoke("set_mod", { id, enabled });
     await loadWardrobe();
+    await loadBreeds();
     await loadMods();
   } catch (error) {
     report(error);
@@ -189,11 +259,18 @@ async function start() {
   cat = await loadCat(document.getElementById("preview"));
   const presets = await core.invoke("look_presets");
   document.getElementById("pets").append(...PETS.map(petButton));
-  document.getElementById("presets").append(...PETS.map((one) => coatRow(one, presets)));
+  document.getElementById("pets").after(breedControls());
+  document.getElementById("presets").append(
+    ...PETS.map((one) => coatRow(one, presets)),
+    breedCoatRow(),
+  );
   document.getElementById("parts").append(...PARTS.map(partSection));
   await loadWardrobe();
+  await loadBreeds();
   await loadMods();
-  await event.listen("mods", () => loadWardrobe().then(loadMods).catch(report));
+  await event.listen("mods", () =>
+    loadWardrobe().then(loadBreeds).then(loadMods).catch(report),
+  );
   await event.listen("settings", ({ payload }) => show(payload));
   show(await core.invoke("current_settings"));
 }

@@ -1,0 +1,41 @@
+{
+  "name": "Lulu da Pomerânia",
+  "coats": [
+    {
+      "name": "Laranja",
+      "ears": "#e8893a",
+      "body": "#e8893a",
+      "tail_tip": "#f8d9a8",
+      "paws": "#f8d9a8",
+      "chest": "#f8d9a8",
+      "eyes": "#3b261c"
+    },
+    {
+      "name": "Creme",
+      "ears": "#f1dcb0",
+      "body": "#f1dcb0",
+      "tail_tip": "#fdf4df",
+      "paws": "#fdf4df",
+      "chest": "#fdf4df",
+      "eyes": "#3b261c"
+    },
+    {
+      "name": "Branco",
+      "ears": "#fbf8f2",
+      "body": "#fbf8f2",
+      "tail_tip": "#ffffff",
+      "paws": "#ffffff",
+      "chest": "#ffffff",
+      "eyes": "#3b261c"
+    },
+    {
+      "name": "Preto",
+      "ears": "#45414f",
+      "body": "#45414f",
+      "tail_tip": "#57525f",
+      "paws": "#57525f",
+      "chest": "#6d6778",
+      "eyes": "#b07a34"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 //! MiAu rules. Pure logic: no window, no OS input library.
 //! The typed key stops here: only the hand leaves this crate.
 
+mod breed;
 mod builtin;
 mod cat;
 mod drawing;
@@ -10,6 +11,7 @@ mod mods;
 mod outfit;
 mod settings;
 
+pub use breed::{BREED_PARTS, Breed, Coat};
 pub use builtin::BUILT_IN_ITEMS;
 pub use cat::{Button, Cat, Hand, Offset, Reaction};
 pub use item::{Dye, Item, ItemError, ItemFiles, Slot, Wardrobe};

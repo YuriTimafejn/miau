@@ -57,7 +57,14 @@ const ATTRIBUTES: [&str; 27] = [
     "stroke-opacity",
 ];
 /// The classes of the cat art that an item can use. The lights show only on a tap or a click.
-const CLASSES: [&str; 3] = ["outline", "light-left", "light-right"];
+const CLASSES: [&str; 5] = [
+    "outline",
+    "light-left",
+    "light-right",
+    // The muzzle of a breed, with the mouth that stays visible on it.
+    "muzzle",
+    "muzzle-line",
+];
 
 /// The inside of the `<svg>` of `source`.
 pub(crate) fn sanitize(source: &str) -> Result<String, ItemError> {

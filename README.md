@@ -36,7 +36,7 @@ Pet de mesa, gato ou cachorro, que digita junto com você. Windows, macOS e Linu
 - `src/art/cat.svg`: a arte do gato e do cachorro. Os grupos `feline` e `canine` são o que muda entre eles. A designer edita este arquivo e mantém os `id` das camadas e os grupos `wear`.
 - `items/`: as roupinhas, os acessórios, o teclado e o mouse do app.
 - `host/`: roda a lógica dos mods, isolada.
-- `examples/mods/`: mods de exemplo, em Rust, JavaScript e Python.
+- `examples/mods/`: mods de exemplo, em Rust, JavaScript e Python, e as raças de cachorro.
 
 ## Licença
 

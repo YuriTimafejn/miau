@@ -8,7 +8,7 @@ use crate::cat::{Button, Hand, Reaction};
 use crate::item::{Slot, is_plain_name};
 
 /// The version of events and commands. It grows when a mod may need the new ones.
-const API: u32 = 2;
+const API: u32 = 3;
 const MAX_COMMANDS: usize = 8;
 const MAX_BALLOON_CHARS: usize = 80;
 
@@ -275,7 +275,7 @@ mod tests {
 
     #[test]
     fn asks_to_update_for_a_newer_mod() {
-        let error = ModManifest::parse("party", r#"{"api":3,"name":"x"}"#).unwrap_err();
+        let error = ModManifest::parse("party", r#"{"api":4,"name":"x"}"#).unwrap_err();
         assert!(error.contains("atualize"), "{error}");
     }
 

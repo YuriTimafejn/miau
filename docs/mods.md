@@ -7,6 +7,7 @@ meu-mod/
   mod.json      nome, autor e descrição
   plugin.wasm   a lógica (opcional)
   items/        itens do mod (opcional), no formato de items.md
+  breeds/       raças de cachorro (opcional)
 ```
 
 Copie a pasta para a pasta `mods` do MiAu e reabra a janela "Personalizar pet…". Todo mod começa
@@ -17,8 +18,42 @@ identifica o mod: se você o mudar, a pessoa perde a ativação e as cores escol
 { "api": 1, "name": "Carinho com laço", "author": "MiAu", "description": "O que o mod faz." }
 ```
 
-`api` é a versão dos avisos e pedidos que o mod usa. A mais nova é a `2`, que criou `dance` e
-`stop_dancing`. Use `1` se o mod não precisa deles. Um MiAu mais antigo recusa um mod de versão maior.
+`api` é a versão dos avisos e pedidos que o mod usa. A mais nova é a `3`, que criou as raças. A `2`
+criou `dance` e `stop_dancing`. Use `1` se o mod não precisa de nada disso. Um MiAu mais antigo recusa um mod de versão maior.
+
+## Raças de cachorro
+
+Cada pasta em `breeds/` é uma raça. O nome segue a mesma regra do nome do mod.
+
+```
+breeds/shiba/
+  breed.json          nome e pelagens usuais
+  front.svg           orelhas e focinho (obrigatório)
+  sleeping-front.svg  o mesmo, com o cachorro dormindo (obrigatório)
+  behind.svg          atrás da cabeça, como uma juba
+  markings.svg        manchas na cara, por baixo dos olhos
+  tail.svg            rabo
+  sleeping-behind.svg
+  sleeping-markings.svg
+```
+
+```json
+{ "name": "Shiba", "coats": [{ "name": "Ruivo", "ears": "#d9863f", "body": "#d9863f",
+  "tail_tip": "#f7e6cc", "paws": "#f7e6cc", "chest": "#f7e6cc", "eyes": "#3b261c" }] }
+```
+
+- De 1 a 8 pelagens. A primeira é a que o cachorro recebe quando a pessoa escolhe a raça.
+- O desenho usa o mesmo `viewBox` de 240x200 dos itens. A cabeça é uma elipse com centro em 120,76
+  e raios 64x50. Dormindo, o centro é 77,134 e os raios, 46x34. O app desenha o corpo, a cabeça, os
+  olhos e as patas, então os itens servem em todas as raças.
+- Para seguir a pelagem escolhida, use `var(--ears)`, `var(--body)`, `var(--tail)`, `var(--paws)`,
+  `var(--belly)` (peito e focinho), `var(--line)` e `var(--pink)`. A classe `outline` faz o
+  contorno, `muzzle` o focinho e `muzzle-line` a boca.
+- Os padrões listrado e malhado das orelhas e do rabo não se aplicam às raças.
+- Um mod com raças declara `"api": 3`.
+
+O exemplo é [`examples/mods/racas`](../examples/mods/racas), com cinco raças. Ele não precisa ser
+compilado: copie a pasta para `mods/racas/`.
 
 ## Lógica
 

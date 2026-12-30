@@ -1,0 +1,32 @@
+{
+  "name": "Labrador",
+  "coats": [
+    {
+      "name": "Amarelo",
+      "ears": "#dcab5c",
+      "body": "#ecc47c",
+      "tail_tip": "#ecc47c",
+      "paws": "#f6dfae",
+      "chest": "#f6dfae",
+      "eyes": "#3b261c"
+    },
+    {
+      "name": "Preto",
+      "ears": "#35313c",
+      "body": "#45414f",
+      "tail_tip": "#45414f",
+      "paws": "#57525f",
+      "chest": "#57525f",
+      "eyes": "#b07a34"
+    },
+    {
+      "name": "Chocolate",
+      "ears": "#5f3724",
+      "body": "#7a4a32",
+      "tail_tip": "#7a4a32",
+      "paws": "#8d5c43",
+      "chest": "#8d5c43",
+      "eyes": "#b07a34"
+    }
+  ]
+}

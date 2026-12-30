@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200">
+  <path d="M57 84 C72 80 86 94 108 92 C114 86 126 86 132 92 C154 94 168 80 183 84 C180 110 154 126 120 126 C86 126 60 110 57 84 Z" style="fill: var(--belly)"/><ellipse cx="95" cy="58" rx="7" ry="5" style="fill: var(--belly)"/><g transform="matrix(-1 0 0 1 240 0)"><ellipse cx="95" cy="58" rx="7" ry="5" style="fill: var(--belly)"/></g>
+</svg>

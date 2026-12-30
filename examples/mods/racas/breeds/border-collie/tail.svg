@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200">
+  <path d="M180 154 C210 152 224 132 222 110" fill="none" style="stroke: var(--line)" stroke-width="28" stroke-linecap="round"/><path d="M180 154 C210 152 224 132 222 110" fill="none" style="stroke: var(--body)" stroke-width="20" stroke-linecap="round"/><path d="M223 126 C223 120 223 114 222 110" fill="none" style="stroke: var(--tail)" stroke-width="20" stroke-linecap="round"/>
+</svg>

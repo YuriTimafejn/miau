@@ -52,7 +52,7 @@ function slotLine([slot, title], items, send) {
 export function createWardrobe({ items, rejected, folder }, send) {
   const lines = SLOTS.map((slot) => slotLine(slot, items, send));
   const notes = [`Para incluir itens, copie as pastas para ${folder} e reabra esta janela.`];
-  notes.push(...rejected.map((reason) => `Item recusado. ${reason}`));
+  notes.push(...rejected.map((reason) => `Recusado. ${reason}`));
   return {
     nodes: [
       ...lines.map((line) => line.node),

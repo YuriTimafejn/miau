@@ -1,0 +1,32 @@
+{
+  "name": "Border Collie",
+  "coats": [
+    {
+      "name": "Preto e branco",
+      "ears": "#36323d",
+      "body": "#36323d",
+      "tail_tip": "#ffffff",
+      "paws": "#ffffff",
+      "chest": "#ffffff",
+      "eyes": "#b07a34"
+    },
+    {
+      "name": "Chocolate e branco",
+      "ears": "#7a4a32",
+      "body": "#7a4a32",
+      "tail_tip": "#ffffff",
+      "paws": "#ffffff",
+      "chest": "#ffffff",
+      "eyes": "#3b261c"
+    },
+    {
+      "name": "Cinza e branco",
+      "ears": "#8b92a3",
+      "body": "#8b92a3",
+      "tail_tip": "#ffffff",
+      "paws": "#ffffff",
+      "chest": "#ffffff",
+      "eyes": "#3f6fb5"
+    }
+  ]
+}
