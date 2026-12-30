@@ -26,3 +26,7 @@ Gato de mesa que digita junto com você. Windows, macOS e Linux (X11).
 - `core/`: comportamento do gato, sem janela nem sistema operacional.
 - `src-tauri/`: janela, leitura de teclado e mouse.
 - `src/art/cat.svg`: a arte. A designer edita este arquivo e mantém os `id` das camadas.
+
+## Licença
+
+MIT. Veja [LICENSE](LICENSE).
