@@ -31,3 +31,6 @@ target
 
 # Compilers downloaded by examples/mods/build-scripts.sh
 .tools
+
+# Installers: published as release files, not kept in the repository
+instaladores/
