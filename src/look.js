@@ -52,9 +52,9 @@ let breeds = [];
 let breed;
 const refreshers = [];
 
-function report(error) {
+function report(error, action = "salvar") {
   const problem = document.getElementById("problem");
-  problem.textContent = `Não foi possível salvar: ${error}`;
+  problem.textContent = `Não foi possível ${action}: ${error}`;
   problem.hidden = false;
 }
 
@@ -240,17 +240,32 @@ async function loadWardrobe() {
 // Turning a mod on or off changes the items, and a failed mod shows why.
 async function loadMods() {
   const list = await window.__TAURI__.core.invoke("list_mods");
-  document.getElementById("mods").replaceChildren(...createModList(list, toggleMod));
+  const actions = { toggle: toggleMod, install: installMod };
+  document.getElementById("mods").replaceChildren(...createModList(list, actions));
+}
+
+// A mod brings items and breeds as well as its own line.
+async function loadFromMods() {
+  await loadWardrobe();
+  await loadBreeds();
+  await loadMods();
 }
 
 async function toggleMod(id, enabled) {
   try {
     await window.__TAURI__.core.invoke("set_mod", { id, enabled });
-    await loadWardrobe();
-    await loadBreeds();
-    await loadMods();
+    await loadFromMods();
   } catch (error) {
     report(error);
+  }
+}
+
+async function installMod() {
+  document.getElementById("problem").hidden = true;
+  try {
+    if (await window.__TAURI__.core.invoke("install_mod")) await loadFromMods();
+  } catch (error) {
+    report(error, "instalar o mod");
   }
 }
 
@@ -268,9 +283,7 @@ async function start() {
   await loadWardrobe();
   await loadBreeds();
   await loadMods();
-  await event.listen("mods", () =>
-    loadWardrobe().then(loadBreeds).then(loadMods).catch(report),
-  );
+  await event.listen("mods", () => loadFromMods().catch(report));
   await event.listen("settings", ({ payload }) => show(payload));
   show(await core.invoke("current_settings"));
 }

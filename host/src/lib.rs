@@ -1,10 +1,14 @@
 //! Runs the logic of a mod, inside a WebAssembly sandbox: no network, no files,
 //! and a limit of memory and time for each event.
 
+mod package;
+
 use std::time::Duration;
 
 use extism::{Manifest, Plugin, Wasm};
 use miau_core::{ModCommand, ModEvent, parse_commands};
+
+pub use package::{install, mod_folders};
 
 /// The function that a mod exports. It takes an event and returns commands, both as JSON.
 const ENTRY: &str = "on_event";

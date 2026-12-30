@@ -7,7 +7,7 @@ use std::{fs, io};
 
 use miau_core::{BREED_PARTS, BUILT_IN_ITEMS, Breed, Item, ItemError, ItemFiles, Wardrobe};
 
-use crate::mods;
+use crate::mods::{self, ModFolders};
 
 /// Far above any valid drawing: only stops a huge file from being read.
 const MAX_FILE_BYTES: u64 = 256 * 1024;
@@ -23,15 +23,15 @@ pub(crate) struct Loaded {
 
 pub(crate) struct Closet {
     folder: PathBuf,
-    mods: PathBuf,
+    mods: ModFolders,
     loaded: Mutex<Loaded>,
 }
 
 impl Closet {
     /// `enabled` are the mods whose items can be worn.
-    pub(crate) fn open(folder: PathBuf, mods: PathBuf, enabled: &BTreeSet<String>) -> Self {
+    pub(crate) fn open(folder: PathBuf, mods: ModFolders, enabled: &BTreeSet<String>) -> Self {
         // Made now, so that people can find where to put their items and mods.
-        for made in [&folder, &mods] {
+        for made in [&folder, &mods.own] {
             if let Err(error) = fs::create_dir_all(made) {
                 eprintln!("miau: could not create {}: {error}", made.display());
             }
@@ -62,7 +62,7 @@ impl Closet {
     }
 }
 
-fn load(folder: &Path, mods: &Path, enabled: &BTreeSet<String>) -> Loaded {
+fn load(folder: &Path, mods: &ModFolders, enabled: &BTreeSet<String>) -> Loaded {
     let mut loaded = Loaded::default();
     for (id, files) in BUILT_IN_ITEMS {
         loaded.take(id, Item::parse(id, files));

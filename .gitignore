@@ -34,3 +34,7 @@ target
 
 # Installers: published as release files, not kept in the repository
 instaladores/
+
+# Example mods gathered to go inside the app (scripts/stage-mods.js)
+src-tauri/bundled-mods/*
+!src-tauri/bundled-mods/.gitkeep

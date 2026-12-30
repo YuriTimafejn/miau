@@ -99,6 +99,7 @@ pub fn run() {
     let live = LiveCat::new();
     let placed = live.clone();
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             menu::open_menu,
             studio::current_settings,
@@ -113,6 +114,7 @@ pub fn run() {
             studio::dye,
             mods::list_mods,
             mods::set_mod,
+            mods::install_mod,
             pet,
         ])
         .on_window_event(move |window, event| window::follow(window, event, &placed))
@@ -120,15 +122,18 @@ pub fn run() {
             let config = app.path().app_config_dir()?;
             let store = store::Store::open(config.clone());
             let enabled = store.settings().mods;
-            let mods_folder = config.join("mods");
+            let mods_folders = mods::ModFolders {
+                own: config.join("mods"),
+                bundled: app.path().resource_dir()?.join("mods"),
+            };
             app.manage(closet::Closet::open(
                 config.join("items"),
-                mods_folder.clone(),
+                mods_folders.clone(),
                 &enabled,
             ));
             app.manage(store);
             app.manage(live.clone());
-            mods::start(app.handle(), mods_folder, enabled);
+            mods::start(app.handle(), mods_folders, enabled);
             menu::create(app)?;
             window::open(app, &live)?;
             input::start(app.handle().clone(), live.clone());

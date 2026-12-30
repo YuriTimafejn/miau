@@ -6,12 +6,13 @@ use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
 
-use miau_core::{Lent, ModCommand, ModEvent, ModManifest, Reaction, Slot};
-use miau_host::LogicMod;
+use miau_core::{Lent, ModCommand, ModEvent, ModManifest, Reaction, Settings, Slot};
+use miau_host::{LogicMod, mod_folders};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
+use tauri_plugin_dialog::DialogExt;
 
-use crate::closet::{Closet, read_capped, subfolders};
+use crate::closet::{Closet, read_capped};
 use crate::store::Store;
 use crate::{LiveCat, emit_reaction, studio, window};
 
@@ -37,8 +38,15 @@ struct Live {
     problems: BTreeMap<String, String>,
 }
 
+/// Where mods are: the ones that people add, and the examples that come inside the app.
+#[derive(Clone)]
+pub(crate) struct ModFolders {
+    pub(crate) own: PathBuf,
+    pub(crate) bundled: PathBuf,
+}
+
 pub(crate) struct Mods {
-    folder: PathBuf,
+    folders: ModFolders,
     orders: SyncSender<Order>,
     live: Mutex<Live>,
 }
@@ -49,11 +57,12 @@ pub(crate) struct Installed {
     pub(crate) manifest: ModManifest,
 }
 
-/// The mod folders in `folder`, and why some of them could not be read.
-pub(crate) fn installed(folder: &Path) -> (Vec<Installed>, Vec<String>) {
+/// The mods of both folders, and why some of them could not be read. A mod that the person
+/// added wins over an example of the same name.
+pub(crate) fn installed(folders: &ModFolders) -> (Vec<Installed>, Vec<String>) {
     let mut found = Vec::new();
     let mut rejected = Vec::new();
-    for (id, path) in subfolders(folder) {
+    for (id, path) in mod_folders(&[&folders.own, &folders.bundled]) {
         let manifest = read_capped(&path.join("mod.json"), MAX_MANIFEST_BYTES)
             .and_then(|read| read.ok_or_else(|| "falta o arquivo mod.json".to_string()))
             .and_then(|bytes| ModManifest::parse(&id, &String::from_utf8_lossy(&bytes)));
@@ -97,31 +106,36 @@ impl Mods {
 }
 
 /// Registers the mods and starts their thread, running those in `enabled`.
-pub(crate) fn start(app: &AppHandle, folder: PathBuf, enabled: BTreeSet<String>) {
+pub(crate) fn start(app: &AppHandle, folders: ModFolders, enabled: BTreeSet<String>) {
     let (orders, received) = sync_channel(QUEUE);
     // Registered before the thread starts: a mod that fails at once looks for it.
     app.manage(Mods {
-        folder: folder.clone(),
+        folders: folders.clone(),
         orders,
         live: Mutex::default(),
     });
     app.state::<Mods>().run_only(enabled);
     let app = app.clone();
-    thread::spawn(move || run(app, &folder, received));
+    thread::spawn(move || run(app, &folders, received));
 }
 
 /// Owns the loaded mods. Only this thread calls them.
-fn run(app: AppHandle, folder: &Path, orders: Receiver<Order>) {
+fn run(app: AppHandle, folders: &ModFolders, orders: Receiver<Order>) {
     let mut running: Vec<LogicMod> = Vec::new();
     for order in orders {
         match order {
             Order::Run(enabled) => {
                 running.retain(|one| enabled.contains(one.id()));
+                // Looked up now: a mod may have been installed while the app runs.
+                let found = installed(folders).0;
                 for id in enabled {
                     if running.iter().any(|one| one.id() == id) {
                         continue;
                     }
-                    match load(&folder.join(&id), &id) {
+                    let Some(one) = found.iter().find(|one| one.id == id) else {
+                        continue;
+                    };
+                    match load(&one.folder, &id) {
                         Ok(Some(mut loaded)) => {
                             if hand(&app, &mut loaded, &ModEvent::Start) {
                                 running.push(loaded);
@@ -263,7 +277,7 @@ pub(crate) struct ModList {
 // Async: reading the folders must not hold the thread that draws the windows.
 #[tauri::command(async)]
 pub(crate) fn list_mods(mods: State<'_, Mods>, store: State<'_, Store>) -> ModList {
-    let (found, rejected) = installed(&mods.folder);
+    let (found, rejected) = installed(&mods.folders);
     let enabled = store.settings().mods;
     let live = mods.lock();
     let cards = found
@@ -278,14 +292,19 @@ pub(crate) fn list_mods(mods: State<'_, Mods>, store: State<'_, Store>) -> ModLi
     ModList {
         mods: cards,
         rejected,
-        folder: mods.folder.display().to_string(),
+        folder: mods.folders.own.display().to_string(),
     }
 }
 
 #[tauri::command(async)]
 pub(crate) fn set_mod(app: AppHandle, id: String, enabled: bool) -> Result<(), String> {
     let mods = app.state::<Mods>();
-    if enabled && !installed(&mods.folder).0.iter().any(|found| found.id == id) {
+    if enabled
+        && !installed(&mods.folders)
+            .0
+            .iter()
+            .any(|found| found.id == id)
+    {
         return Err(format!("mod não encontrado: {id}"));
     }
     mods.lock().problems.remove(&id);
@@ -296,8 +315,37 @@ pub(crate) fn set_mod(app: AppHandle, id: String, enabled: bool) -> Result<(), S
             settings.mods.remove(&id);
         }
     });
+    use_mods(&app, settings)
+}
+
+/// Loads what the mods that are on bring, runs them and redraws.
+fn use_mods(app: &AppHandle, settings: Settings) -> Result<(), String> {
     // The items come first: a mod may wear one on its first event.
     drop(app.state::<Closet>().reload(&settings.mods));
-    mods.run_only(settings.mods.clone());
-    studio::publish(&app, settings)
+    app.state::<Mods>().run_only(settings.mods.clone());
+    studio::publish(app, settings)
+}
+
+/// Asks for a `.zip` file and installs its mods. `None` when the person gives up.
+// Async: the file window blocks the thread that waits for it.
+#[tauri::command(async)]
+pub(crate) fn install_mod(app: AppHandle) -> Result<Option<Vec<String>>, String> {
+    let picked = app
+        .dialog()
+        .file()
+        .add_filter("Mod (.zip)", &["zip"])
+        .blocking_pick_file();
+    let Some(picked) = picked else {
+        return Ok(None);
+    };
+    let file = picked.into_path().map_err(|error| error.to_string())?;
+    let mods = app.state::<Mods>();
+    let added = miau_host::install(&file, &mods.folders.own)?;
+    // New code runs only after the person switches it on again.
+    let settings = app
+        .state::<Store>()
+        .change(|settings| settings.mods.retain(|id| !added.contains(id)));
+    mods.lock().problems.retain(|id, _| !added.contains(id));
+    use_mods(&app, settings)?;
+    Ok(Some(added))
 }

@@ -9,3 +9,7 @@ license = "MIT"
 extism = { version = "1", default-features = false, features = ["wasmtime-default-features"] }
 miau-core = { path = "../core" }
 serde_json = "1"
+zip = { version = "9.10.1", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+tempfile = "3.27.0"
