@@ -1,0 +1,5 @@
+{
+  "name": "Óculos",
+  "slot": "face",
+  "colors": [{ "key": "frame", "label": "Armação", "default": "#2d2a32" }]
+}

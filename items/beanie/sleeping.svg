@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200">
+  <path class="outline" d="M52 108 C52 82 102 82 102 108 Z" style="fill: var(--dye-main)"/>
+  <rect class="outline" x="49" y="102" width="56" height="10" rx="5" style="fill: var(--dye-trim)"/>
+  <circle class="outline" cx="77" cy="87" r="7" style="fill: var(--dye-trim)"/>
+</svg>

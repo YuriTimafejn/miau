@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::look::{Look, Preset};
+use crate::outfit::Outfit;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -57,6 +58,7 @@ pub struct Settings {
     pub look: Look,
     /// The last painting that is not a ready coat, so that trying one does not lose it.
     pub custom: Option<Look>,
+    pub outfit: Outfit,
     pub click_through: bool,
     /// Top left corner of the window, in screen pixels.
     pub position: Option<(i32, i32)>,
@@ -73,6 +75,7 @@ impl Default for Settings {
             style: Style::default(),
             look: Look::default(),
             custom: None,
+            outfit: Outfit::default(),
             click_through: false,
             position: None,
             visible: true,
@@ -249,6 +252,15 @@ mod tests {
         let mut settings = Settings::default();
         settings.paint(Preset::Gray.look());
         assert_eq!(settings.custom, None);
+    }
+
+    #[test]
+    fn the_clothes_are_saved() {
+        let mut settings = Settings::default();
+        let worn = &mut settings.outfit.worn;
+        worn.insert(crate::item::Slot::Neck, "bow".to_string());
+        let text = settings.to_json().unwrap();
+        assert_eq!(Settings::from_json(&text).unwrap().outfit, settings.outfit);
     }
 
     #[test]

@@ -1,0 +1,8 @@
+{
+  "name": "Suéter",
+  "slot": "body",
+  "colors": [
+    { "key": "main", "label": "Lã", "default": "#4f9d69" },
+    { "key": "stripe", "label": "Listra", "default": "#f4e285" }
+  ]
+}

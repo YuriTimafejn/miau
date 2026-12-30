@@ -1,0 +1,8 @@
+{
+  "name": "Gorro",
+  "slot": "head",
+  "colors": [
+    { "key": "main", "label": "Gorro", "default": "#d94f4f" },
+    { "key": "trim", "label": "Barra e pompom", "default": "#ffffff" }
+  ]
+}
