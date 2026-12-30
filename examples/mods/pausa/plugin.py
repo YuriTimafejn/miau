@@ -1,6 +1,6 @@
 # Example mod in Python: after fifty minutes with the cat awake, it asks for a break.
 # The cat sleeps when nobody types, so its sleep starts the count again.
-# Events it does not know are ignored, so that newer versions of Miau can add some.
+# Events it does not know are ignored, so that newer versions of MiAu can add some.
 
 import extism
 

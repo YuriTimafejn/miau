@@ -9,16 +9,16 @@ meu-mod/
   items/        itens do mod (opcional), no formato de items.md
 ```
 
-Copie a pasta para a pasta `mods` do Miau e reabra a janela "Personalizar gato…". Todo mod começa
+Copie a pasta para a pasta `mods` do MiAu e reabra a janela "Personalizar pet…". Todo mod começa
 desligado. Um mod só com `items/` serve para trocar teclado, mouse ou roupas. O nome da pasta
 identifica o mod: se você o mudar, a pessoa perde a ativação e as cores escolhidas.
 
 ```json
-{ "api": 1, "name": "Carinho com laço", "author": "Miau", "description": "O que o mod faz." }
+{ "api": 1, "name": "Carinho com laço", "author": "MiAu", "description": "O que o mod faz." }
 ```
 
 `api` é a versão dos avisos e pedidos que o mod usa. A mais nova é a `2`, que criou `dance` e
-`stop_dancing`. Use `1` se o mod não precisa deles. Um Miau mais antigo recusa um mod de versão maior.
+`stop_dancing`. Use `1` se o mod não precisa deles. Um MiAu mais antigo recusa um mod de versão maior.
 
 ## Lógica
 
@@ -36,7 +36,7 @@ recebe um aviso em JSON e devolve uma lista de pedidos em JSON, ou nada.
 | `{"kind":"sleep"}` e `{"kind":"wake"}` | o gato dormiu ou acordou |
 | `{"kind":"minute","hour":14,"minute":5}` | uma vez por minuto, com a hora local |
 
-**Ignore os avisos e os campos que você não conhece.** Versões novas do Miau podem criar outros.
+**Ignore os avisos e os campos que você não conhece.** Versões novas do MiAu podem criar outros.
 O que um mod faz o gato fazer não é avisado a nenhum mod.
 
 Um mod nunca recebe quais teclas foram digitadas, nem a posição do ponteiro.
@@ -80,7 +80,7 @@ Depois, copie `mod.json`, `plugin.wasm` e `items/` para `mods/carinho/`.
 ## Curtindo um som
 
 [`examples/mods/curtindo-um-som`](../examples/mods/curtindo-um-som) (Rust): o gato põe fones de
-ouvido e balança a cabeça enquanto o mod está ligado. O Miau não escuta o computador. A cor das conchas e a do arco se mudam em "Roupinhas e acessórios",
+ouvido e balança a cabeça enquanto o mod está ligado. O MiAu não escuta o computador. A cor das conchas e a do arco se mudam em "Roupinhas e acessórios",
 na linha "Cabeça". Os fones ocupam o lugar da cabeça e cobrem o gorro. Dormindo, o gato fica de fones e para de dançar. Compile
 como o exemplo em Rust, trocando o nome da pasta. O arquivo gerado é `curtindo_um_som.wasm`.
 

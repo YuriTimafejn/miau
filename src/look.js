@@ -1,4 +1,4 @@
-// The studio window: each part of the cat gets its own colour and pattern.
+// The studio window: each part of the pet gets its own colour and pattern.
 
 import { dress, loadCat, paint } from "./art.js";
 import { colorPicker, element } from "./dom.js";
@@ -27,13 +27,18 @@ const PATTERNS = [
   ["striped", "Listrado"],
   ["patched", "Malhado"],
 ];
+// Keys follow `miau_core::Pet`.
+const PETS = [
+  ["cat", "Gato"],
+  ["dog", "Cachorro"],
+];
 // Keys follow `miau_core::Look`. A fur has colour and pattern; the others only colour.
 const PARTS = [
   { key: "ears", title: "Orelhas", fur: true, colors: FUR_COLORS },
   { key: "body", title: "Corpo e cabeça", fur: true, colors: FUR_COLORS },
   { key: "tail_tip", title: "Ponta do rabo", fur: true, colors: FUR_COLORS },
   { key: "paws", title: "Patas", fur: true, colors: FUR_COLORS },
-  { key: "chest", title: "Peito", fur: false, colors: FUR_COLORS },
+  { key: "chest", title: "Peito", dogTitle: "Peito e focinho", fur: false, colors: FUR_COLORS },
   { key: "eyes", title: "Olhos", fur: false, colors: EYE_COLORS },
 ];
 
@@ -42,6 +47,7 @@ let wardrobe;
 let latest;
 let look;
 let custom;
+let pet;
 const refreshers = [];
 
 function report(error) {
@@ -53,6 +59,7 @@ function report(error) {
 function show(view) {
   look = view.look;
   custom = view.custom;
+  pet = view.pet;
   paint(cat, view);
   dress(cat, view);
   wardrobe.show(view);
@@ -108,8 +115,12 @@ function patternControl({ key, title }) {
 function partSection(part) {
   const controls = colorControls(part);
   if (part.fur) controls.push(patternControl(part));
+  const legend = element("legend", { textContent: part.title });
+  if (part.dogTitle) {
+    refreshers.push(() => (legend.textContent = pet === "dog" ? part.dogTitle : part.title));
+  }
   return element("fieldset", {}, [
-    element("legend", { textContent: part.title }),
+    legend,
     element("div", { className: "row" }, controls),
   ]);
 }
@@ -129,6 +140,26 @@ function coatButton(label, choose) {
     button.setAttribute("aria-pressed", Boolean(offered) && sameLook(offered, look));
   });
   return button;
+}
+
+function petButton([value, label]) {
+  const button = element("button", { type: "button", className: "coat", textContent: label });
+  button.addEventListener("click", () => send("set_pet", { pet: value }));
+  refreshers.push(() => button.setAttribute("aria-pressed", pet === value));
+  return button;
+}
+
+// One row of ready coats for each pet; only the row of the pet on the desk is seen.
+function coatRow([value], presets) {
+  const buttons = presets
+    .filter(([owner]) => owner === value)
+    .map(([, label, preset]) => coatButton(label, () => preset));
+  const row = element("div", { className: "row" }, [
+    ...buttons,
+    coatButton("Personalizado", () => custom),
+  ]);
+  refreshers.push(() => (row.hidden = pet !== value));
+  return row;
 }
 
 async function loadWardrobe() {
@@ -157,10 +188,8 @@ async function start() {
   const { core, event } = window.__TAURI__;
   cat = await loadCat(document.getElementById("preview"));
   const presets = await core.invoke("look_presets");
-  document.getElementById("presets").append(
-    ...presets.map(([label, preset]) => coatButton(label, () => preset)),
-    coatButton("Personalizado", () => custom),
-  );
+  document.getElementById("pets").append(...PETS.map(petButton));
+  document.getElementById("presets").append(...PETS.map((one) => coatRow(one, presets)));
   document.getElementById("parts").append(...PARTS.map(partSection));
   await loadWardrobe();
   await loadMods();

@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 
-use crate::look::{Look, Preset};
+use crate::look::{Look, Pet, Preset};
 use crate::outfit::Outfit;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -51,12 +51,23 @@ pub struct Area {
     pub height: u32,
 }
 
+/// The coat and clothes of the pet that is not on the desk.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Dressing {
+    pub look: Look,
+    pub custom: Option<Look>,
+    pub outfit: Outfit,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     pub size: Size,
     pub opacity: Opacity,
     pub style: Style,
+    /// `look`, `custom` and `outfit` are of this pet.
+    pub pet: Pet,
+    pub kept: Option<Dressing>,
     pub look: Look,
     /// The last painting that is not a ready coat, so that trying one does not lose it.
     pub custom: Option<Look>,
@@ -77,6 +88,8 @@ impl Default for Settings {
             size: Size::default(),
             opacity: Opacity::default(),
             style: Style::default(),
+            pet: Pet::default(),
+            kept: None,
             look: Look::default(),
             custom: None,
             outfit: Outfit::default(),
@@ -109,6 +122,25 @@ impl Settings {
 
     pub fn to_json(&self) -> Result<String, serde_json::Error> {
         serde_json::to_string_pretty(self)
+    }
+
+    /// Puts the other pet on the desk, as it was left.
+    pub fn choose_pet(&mut self, pet: Pet) {
+        if self.pet == pet {
+            return;
+        }
+        // Only two pets: what is kept aside is always of the one chosen now.
+        let incoming = self.kept.take().unwrap_or_else(|| Dressing {
+            look: pet.first_look(),
+            custom: None,
+            outfit: Outfit::default(),
+        });
+        self.kept = Some(Dressing {
+            look: std::mem::replace(&mut self.look, incoming.look),
+            custom: std::mem::replace(&mut self.custom, incoming.custom),
+            outfit: std::mem::replace(&mut self.outfit, incoming.outfit),
+        });
+        self.pet = pet;
     }
 
     pub fn paint(&mut self, look: Look) {
@@ -158,6 +190,7 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::item::Slot;
 
     const SCREEN: Area = Area {
         x: 0,
@@ -263,7 +296,7 @@ mod tests {
     fn the_clothes_are_saved() {
         let mut settings = Settings::default();
         let worn = &mut settings.outfit.worn;
-        worn.insert(crate::item::Slot::Neck, "bow".to_string());
+        worn.insert(Slot::Neck, "bow".to_string());
         let text = settings.to_json().unwrap();
         assert_eq!(Settings::from_json(&text).unwrap().outfit, settings.outfit);
     }
@@ -288,5 +321,41 @@ mod tests {
             let settings = at_position(position);
             assert_eq!(settings.reachable_position((240, 200), &[SCREEN]), None);
         }
+    }
+
+    #[test]
+    fn each_pet_keeps_its_own_coat_and_clothes() {
+        let mut settings = Settings::default();
+        settings.paint(painted());
+        settings.outfit.worn.insert(Slot::Neck, "bow".to_string());
+        settings.choose_pet(Pet::Dog);
+        assert_eq!(settings.look, Preset::Caramel.look());
+        assert_eq!(settings.custom, None);
+        assert!(settings.outfit.worn.is_empty());
+        settings.paint(Preset::Chocolate.look());
+
+        let text = settings.to_json().unwrap();
+        let mut loaded = Settings::from_json(&text).unwrap();
+        loaded.choose_pet(Pet::Cat);
+        assert_eq!(loaded.look, painted());
+        assert_eq!(loaded.custom, Some(painted()));
+        assert_eq!(loaded.outfit.worn[&Slot::Neck], "bow");
+        loaded.choose_pet(Pet::Dog);
+        assert_eq!(loaded.look, Preset::Chocolate.look());
+    }
+
+    #[test]
+    fn choosing_the_same_pet_changes_nothing() {
+        let mut settings = Settings::default();
+        settings.paint(painted());
+        let before = settings.clone();
+        settings.choose_pet(Pet::Cat);
+        assert_eq!(settings, before);
+    }
+
+    #[test]
+    fn a_file_from_before_the_dog_has_a_cat() {
+        let settings = Settings::from_json(r#"{"style":"pixel"}"#).unwrap();
+        assert_eq!(settings.pet, Pet::Cat);
     }
 }

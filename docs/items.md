@@ -9,7 +9,7 @@ meu-chapeu/
   sleeping.svg   desenho do gato dormindo (opcional)
 ```
 
-Copie a pasta para a pasta `items` do Miau e reabra a janela de personalização. A janela mostra
+Copie a pasta para a pasta `items` do MiAu e reabra a janela de personalização. A janela mostra
 o caminho dessa pasta e o motivo quando um item é recusado.
 
 Os itens do app, em [`items/`](../items), usam este formato. Comece por um deles.

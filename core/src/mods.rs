@@ -129,7 +129,7 @@ impl ModManifest {
         let manifest: ModManifest =
             serde_json::from_str(text).map_err(|error| format!("mod.json inválido: {error}"))?;
         if manifest.api > API {
-            return Err("este mod é de uma versão mais nova: atualize o Miau".into());
+            return Err("este mod é de uma versão mais nova: atualize o MiAu".into());
         }
         Ok(manifest)
     }

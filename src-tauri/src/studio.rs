@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::thread;
 
-use miau_core::{Color, Item, Look, Piece, Preset, Settings, Slot};
+use miau_core::{Color, Item, Look, Pet, Piece, Preset, Settings, Slot};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
 
@@ -56,7 +56,7 @@ pub(crate) fn open(app: &AppHandle) {
     // Building a window inside a menu handler deadlocks on Windows.
     thread::spawn(move || {
         let built = WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("look.html".into()))
-            .title("Personalizar gato")
+            .title("Personalizar pet")
             .inner_size(420.0, 720.0)
             .build();
         if let Err(error) = built {
@@ -82,11 +82,16 @@ pub(crate) fn list_items(closet: State<'_, Closet>, store: State<'_, Store>) -> 
 }
 
 #[tauri::command]
-pub(crate) fn look_presets() -> Vec<(&'static str, Look)> {
+pub(crate) fn look_presets() -> Vec<(Pet, &'static str, Look)> {
     Preset::ALL
         .into_iter()
-        .map(|preset| (name(preset), preset.look()))
+        .map(|preset| (preset.pet(), name(preset), preset.look()))
         .collect()
+}
+
+#[tauri::command]
+pub(crate) fn set_pet(app: AppHandle, store: State<'_, Store>, pet: Pet) -> Result<(), String> {
+    publish(&app, store.change(|settings| settings.choose_pet(pet)))
 }
 
 #[tauri::command]
@@ -148,5 +153,10 @@ fn name(preset: Preset) -> &'static str {
         Preset::White => "Branco",
         Preset::Black => "Preto",
         Preset::Tuxedo => "Frajola",
+        Preset::Caramel => "Caramelo",
+        Preset::DogBlack => "Preto",
+        Preset::Cream => "Creme",
+        Preset::Chocolate => "Chocolate",
+        Preset::BlackAndWhite => "Preto e branco",
     }
 }
