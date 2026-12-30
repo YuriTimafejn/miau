@@ -1,4 +1,4 @@
-//! How the cat is painted: each part has its own colour and pattern.
+//! How the pet is painted: each part has its own colour and pattern.
 
 use std::collections::BTreeMap;
 
@@ -76,6 +76,25 @@ pub struct Look {
     pub eyes: Color,
 }
 
+/// Which animal is on the desk.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Pet {
+    #[default]
+    Cat,
+    Dog,
+}
+
+impl Pet {
+    /// The coat of a pet that was never painted.
+    pub fn first_look(self) -> Look {
+        match self {
+            Pet::Cat => Preset::Orange.look(),
+            Pet::Dog => Preset::Caramel.look(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Preset {
     Orange,
@@ -83,16 +102,42 @@ pub enum Preset {
     White,
     Black,
     Tuxedo,
+    Caramel,
+    DogBlack,
+    Cream,
+    Chocolate,
+    BlackAndWhite,
 }
 
 impl Preset {
-    pub const ALL: [Preset; 5] = [
+    pub const ALL: [Preset; 10] = [
         Preset::Orange,
         Preset::Gray,
         Preset::White,
         Preset::Black,
         Preset::Tuxedo,
+        Preset::Caramel,
+        Preset::DogBlack,
+        Preset::Cream,
+        Preset::Chocolate,
+        Preset::BlackAndWhite,
     ];
+
+    /// The ready coats of `pet`.
+    pub fn of(pet: Pet) -> impl Iterator<Item = Preset> {
+        Preset::ALL
+            .into_iter()
+            .filter(move |preset| preset.pet() == pet)
+    }
+
+    pub fn pet(self) -> Pet {
+        match self {
+            Preset::Orange | Preset::Gray | Preset::White | Preset::Black | Preset::Tuxedo => {
+                Pet::Cat
+            }
+            _ => Pet::Dog,
+        }
+    }
 
     pub fn look(self) -> Look {
         use Pattern::{Solid, Striped};
@@ -105,6 +150,11 @@ impl Preset {
             Preset::White => (0xfbf8f2, Solid, WHITE, WHITE, 0x3f6fb5),
             Preset::Black => (BLACK_FUR, Solid, 0x57525f, 0x57525f, 0xffd84d),
             Preset::Tuxedo => (BLACK_FUR, Solid, WHITE, WHITE, 0x8fd66b),
+            Preset::Caramel => (0xd99a52, Solid, 0xf6dfb8, 0xf6dfb8, 0x3b261c),
+            Preset::DogBlack => (BLACK_FUR, Solid, 0x57525f, 0x8a8494, 0x8a5a2b),
+            Preset::Cream => (0xf3e2bd, Solid, 0xfff6e3, 0xfff6e3, 0x3b261c),
+            Preset::Chocolate => (0x7a4a32, Solid, 0x8d5c43, 0xa9785c, 0x2e1c12),
+            Preset::BlackAndWhite => (BLACK_FUR, Solid, WHITE, WHITE, 0x8a5a2b),
         };
         let fur = |color, pattern| Fur {
             color: Color::hex(color),
@@ -135,7 +185,10 @@ impl Look {
         let dark = body.is_dark();
         let outline = body.shade(if dark { 35 } else { 30 });
         // The mouth sits on the body colour, so it turns light on a dark cat.
-        let face = if dark { Color::hex(0xe8e2f0) } else { outline };
+        let light = Color::hex(0xe8e2f0);
+        let face = if dark { light } else { outline };
+        // The mouth of a dog sits on the muzzle, which has the colour of the chest.
+        let muzzle_line = if self.chest.is_dark() { light } else { outline };
         [
             ("ears", self.ears.color),
             ("ears-mark", self.ears.color.shade(MARK)),
@@ -149,6 +202,7 @@ impl Look {
             ("eye", self.eyes),
             ("line", outline),
             ("face", face),
+            ("muzzle-line", muzzle_line),
         ]
         .into_iter()
         .map(|(name, color)| (name, color.into()))
@@ -235,5 +289,26 @@ mod tests {
         assert_eq!(look.body, Preset::Black.look().body);
         assert_eq!(look.paws.color, color("#ffffff"));
         assert_eq!(look.chest, color("#ffffff"));
+    }
+
+    #[test]
+    fn the_muzzle_line_stays_visible_on_a_dark_or_light_chest() {
+        for chest in ["#ffffff", "#222222"] {
+            let look = Look {
+                chest: color(chest),
+                ..Preset::Caramel.look()
+            };
+            let colors = look.colors();
+            let contrast = brightness(&colors["muzzle-line"]).abs_diff(brightness(chest));
+            assert!(contrast > 200, "{chest}: {contrast}");
+        }
+    }
+
+    #[test]
+    fn each_pet_has_its_own_ready_coats() {
+        for pet in [Pet::Cat, Pet::Dog] {
+            assert_eq!(Preset::of(pet).count(), 5, "{pet:?}");
+        }
+        assert_eq!(Preset::of(Pet::Dog).next(), Some(Preset::Caramel));
     }
 }

@@ -1,10 +1,10 @@
 //! Example mod in Rust: a caress puts a bow on the cat for one to two minutes.
-//! Events it does not know are ignored, so that newer versions of Miau can add some.
+//! Events it does not know are ignored, so that newer versions of MiAu can add some.
 
 use extism_pdk::{FnResult, Json, plugin_fn, var};
 use serde::{Deserialize, Serialize};
 
-/// The events of Miau that this mod cares about.
+/// The events of MiAu that this mod cares about.
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Event {
@@ -39,7 +39,7 @@ pub fn on_event(Json(event): Json<Event>) -> FnResult<Json<Vec<Command>>> {
                 Command::Wear { item: BOW.into() },
                 Command::Hearts,
                 Command::Say {
-                    text: "Miau! ♥".into(),
+                    text: "Adorei! ♥".into(),
                 },
             ]
         }

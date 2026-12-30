@@ -16,7 +16,8 @@ function setColors(node, prefix, colors) {
 }
 
 // `colors` maps a CSS variable name to a colour; `look` holds the pattern of each part.
-export function paint(cat, { look, colors }) {
+export function paint(cat, { pet, look, colors }) {
+  cat.setAttribute("data-pet", pet ?? "cat");
   setColors(cat, "", colors);
   for (const [name, part] of Object.entries(PAINTED_PARTS)) {
     cat.setAttribute(`data-${name}`, look[part].pattern);

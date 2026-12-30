@@ -30,7 +30,7 @@ const STYLES: &[Entry] = &[
 ];
 const SWITCHES: &[Entry] = &[
     (Choice::ClickThrough, "Clique atravessa"),
-    (Choice::Visible, "Mostrar gato"),
+    (Choice::Visible, "Mostrar pet"),
 ];
 
 pub(crate) struct CatMenu {
@@ -44,7 +44,7 @@ impl CatMenu {
         menu.append(&MenuItem::with_id(
             app,
             CUSTOMIZE,
-            "Personalizar gato…",
+            "Personalizar pet…",
             true,
             None::<&str>,
         )?)?;
@@ -93,7 +93,7 @@ pub(crate) fn create(app: &App) -> tauri::Result<()> {
         // macOS paints the shape in the colour of its menu bar; others show it as drawn.
         .icon_templated(tauri::include_image!("icons/tray.png"))
         .menu(&menu.menu)
-        .tooltip("Miau")
+        .tooltip("MiAu")
         .build(app)?;
     app.manage(menu);
     app.on_menu_event(choose);

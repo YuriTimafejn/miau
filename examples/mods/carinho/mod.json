@@ -1,6 +1,6 @@
 {
   "api": 1,
   "name": "Carinho com laço",
-  "author": "Miau",
-  "description": "Exemplo em Rust: o carinho põe um laço no gato por um a dois minutos. Inclui um teclado rosa, para escolher em \"Teclado\"."
+  "author": "MiAu",
+  "description": "Exemplo em Rust: o carinho põe um laço no pet por um a dois minutos. Inclui um teclado rosa, para escolher em \"Teclado\"."
 }

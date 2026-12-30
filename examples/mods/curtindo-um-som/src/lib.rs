@@ -4,7 +4,7 @@
 use extism_pdk::{FnResult, Json, plugin_fn};
 use serde::{Deserialize, Serialize};
 
-/// The events of Miau that this mod cares about.
+/// The events of MiAu that this mod cares about.
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Event {

@@ -1,6 +1,6 @@
 {
   "api": 1,
   "name": "Contador de teclas",
-  "author": "Miau",
+  "author": "MiAu",
   "description": "Exemplo em JavaScript: a cada 100 teclas, o gato comemora. A conta recomeça quando o app fecha."
 }

@@ -1,6 +1,6 @@
 // Example mod in JavaScript: every hundred keys the cat celebrates.
 // It learns that a key was pressed, never which one.
-// Events it does not know are ignored, so that newer versions of Miau can add some.
+// Events it does not know are ignored, so that newer versions of MiAu can add some.
 
 const STEP = 100;
 

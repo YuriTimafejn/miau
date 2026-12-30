@@ -104,6 +104,7 @@ pub fn run() {
             studio::current_settings,
             studio::look_presets,
             studio::set_look,
+            studio::set_pet,
             studio::list_items,
             studio::wear,
             studio::dye,
