@@ -36,7 +36,7 @@ Gato de mesa que digita junto com você. Windows, macOS e Linux (X11).
 - `src/art/cat.svg`: a arte. A designer edita este arquivo e mantém os `id` das camadas e os grupos `wear`.
 - `items/`: as roupinhas, os acessórios, o teclado e o mouse do app.
 - `host/`: roda a lógica dos mods, isolada.
-- `examples/mods/`: mods de exemplo.
+- `examples/mods/`: mods de exemplo, em Rust, JavaScript e Python.
 
 ## Licença
 

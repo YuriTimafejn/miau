@@ -65,7 +65,7 @@ anterior.
 ## Exemplo em Rust
 
 [`examples/mods/carinho`](../examples/mods/carinho): o carinho veste um laço, e ele sai depois de
-um a dois minutos. O mod também traz um teclado rosa.
+um a dois minutos. O mod também inclui um teclado rosa. Ele não troca sozinho: escolha-o em "Teclado".
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -75,3 +75,28 @@ cp target/wasm32-unknown-unknown/release/carinho.wasm plugin.wasm
 ```
 
 Depois, copie `mod.json`, `plugin.wasm` e `items/` para `mods/carinho/`.
+
+## Exemplos em JavaScript e Python
+
+- [`examples/mods/contador`](../examples/mods/contador) (JavaScript): a cada 100 teclas, o gato
+  comemora.
+- [`examples/mods/pausa`](../examples/mods/pausa) (Python): depois de 50 minutos com o gato
+  acordado, ele pede uma pausa.
+
+Para compilar os dois:
+
+```sh
+examples/mods/build-scripts.sh
+```
+
+O script funciona somente no Linux x86_64. Ele baixa os compiladores do Extism
+([js-pdk](https://github.com/extism/js-pdk) e [python-pdk](https://github.com/extism/python-pdk)) e o
+[Binaryen](https://github.com/WebAssembly/binaryen) para a pasta `.tools/` do projeto. Ele não
+instala nada no sistema.
+
+O `plugin.wasm` pronto funciona no Linux, no Windows e no macOS. Depois de compilar, copie `mod.json`
+e `plugin.wasm` para `mods/contador/` ou `mods/pausa/`.
+
+O compilador de JavaScript roda também no Windows e no macOS. O de Python não tem versão para Windows
+e está na versão 0.1. Um mod em Python fica com cerca de 10 MB, um em JavaScript com 2,4 MB e um em
+Rust com 120 KB.
