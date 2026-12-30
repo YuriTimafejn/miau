@@ -4,6 +4,9 @@
 use std::thread;
 
 use miau_core::Button;
+#[cfg(target_os = "macos")]
+use rdev_macos as rdev;
+
 use rdev::{Event, EventType};
 use tauri::AppHandle;
 
@@ -11,6 +14,10 @@ use crate::{LiveCat, show};
 
 pub(crate) fn start(app: AppHandle, live: LiveCat) {
     thread::spawn(move || {
+        // Key names are then read on the main thread, the only one macOS allows.
+        #[cfg(target_os = "macos")]
+        rdev::set_is_main_thread(false);
+
         let listening = rdev::listen(move |event| react(&app, &live, event));
         if let Err(error) = listening {
             eprintln!("miau: cannot read the keyboard: {error:?}");

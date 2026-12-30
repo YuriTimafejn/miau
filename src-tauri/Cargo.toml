@@ -16,6 +16,13 @@ tauri-build = { version = "2", features = [] }
 chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
 miau-core = { path = "../core" }
 miau-host = { version = "0.1.0", path = "../host" }
-rdev = "0.5"
 serde = { version = "1", features = ["derive"] }
 tauri = { version = "2", features = ["macos-private-api", "tray-icon"] }
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+rdev = "0.5"
+
+# 0.5.3 quits on macOS at the first key press when it listens outside the main thread.
+# The fix is not released yet, so macOS takes it from the repository.
+[target.'cfg(target_os = "macos")'.dependencies]
+rdev_macos = { package = "rdev", git = "https://github.com/Narsil/rdev", rev = "b7e201b" }

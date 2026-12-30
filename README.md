@@ -45,3 +45,11 @@ MIT. Veja [LICENSE](LICENSE).
 ## Instaladores
 
 O workflow `build` testa e compila em Linux, Windows e macOS. Baixe os instaladores na página da execução, na aba Actions.
+
+Os instaladores não têm certificado pago. O sistema avisa que o autor é desconhecido.
+
+- **Windows 10 ou mais novo:** use o `-setup.exe`. No aviso do SmartScreen, clique em "Mais informações" e em "Executar assim mesmo".
+- **macOS:** `aarch64.dmg` para chip Apple, `x64.dmg` para Intel. Arraste o MiAu para Aplicativos e abra. No bloqueio, vá em Ajustes do Sistema → Privacidade e Segurança → "Abrir Mesmo Assim". Para o pet digitar junto, libere o MiAu em "Monitoramento de Entrada" (ou "Acessibilidade") e abra o app de novo.
+- **Linux (X11):** `.deb`, `.rpm` ou `.AppImage`.
+
+Os instaladores não incluem os mods. Copie a pasta do mod para a pasta de mods, mostrada na janela "Personalizar pet".
