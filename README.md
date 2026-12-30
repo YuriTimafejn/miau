@@ -14,12 +14,16 @@ Gato de mesa que digita junto com você. Windows, macOS e Linux (X11).
 ## Testes
 
     cargo test -p miau-core
+    npm test
 
-## Uso (protótipo)
+## Uso
 
 - Arraste com o botão esquerdo para mover.
-- Clique com o botão direito para alternar entre vetor e pixel art.
+- Passe o mouse sobre a cabeça por um instante para fazer carinho.
+- Clique com o botão direito, ou no ícone da bandeja, para abrir o menu.
+- Com "Clique atravessa" ligado, use a bandeja para desligar.
 - O gato usa o mouse dele quando você usa o seu, e deita no teclado após 30 s sem uso.
+- As opções e a posição ficam em `settings.json`, na pasta de configuração do app.
 
 ## Estrutura
 
