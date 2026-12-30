@@ -10,7 +10,7 @@ meu-mod/
   breeds/       raças de cachorro (opcional)
 ```
 
-Copie a pasta para a pasta `mods` do MiAu e reabra a janela "Personalizar pet…". Todo mod começa
+Copie a pasta para a pasta `mods` do MiAu (dentro da [pasta de configuração](../README.md#uso)) e reabra a janela "Personalizar pet…". Todo mod começa
 desligado. Um mod só com `items/` serve para trocar teclado, mouse ou roupas. O nome da pasta
 identifica o mod: se você o mudar, a pessoa perde a ativação e as cores escolhidas.
 
@@ -136,6 +136,11 @@ O script funciona somente no Linux x86_64 com glibc 2.39 ou mais novo (Ubuntu 24
 ([js-pdk](https://github.com/extism/js-pdk) e [python-pdk](https://github.com/extism/python-pdk)) e o
 [Binaryen](https://github.com/WebAssembly/binaryen) para a pasta `.tools/` do projeto. Ele não
 instala nada no sistema.
+
+**Atenção antes de distribuir um mod:** o compilador de Python copia as variáveis de ambiente de quem
+compila para dentro do `plugin.wasm`, inclusive senhas e tokens. O script acima compila com o
+ambiente vazio. Se você chamar o compilador direto, use `env -i`. Em Rust, o arquivo guarda o caminho
+da sua pasta pessoal. Para evitar, compile com `RUSTFLAGS="--remap-path-prefix=$HOME=/build"`.
 
 O `plugin.wasm` pronto funciona no Linux, no Windows e no macOS. Depois de compilar, copie `mod.json`
 e `plugin.wasm` para `mods/contador/` ou `mods/pausa/`.

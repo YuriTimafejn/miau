@@ -32,10 +32,19 @@ gunzip -c "$tools/dl/$js_file" > "$tools/extism-js"
 chmod +x "$tools/extism-js"
 export PATH="$tools/binaryen-$binaryen/bin:$PATH"
 
-cd "$root/examples/mods/contador"
-"$tools/extism-js" plugin.js -i plugin.d.ts -o plugin.wasm
+# The Python compiler copies the environment of whoever builds into the plugin, secrets included.
+# Both compilers therefore get a nearly empty one, with no path of the person who builds.
+build_home="$(mktemp -d)"
+trap 'rm -rf "$build_home"' EXIT
+# A link, so that not even the folder of the compilers names the person.
+ln -s "$tools" "$build_home/tools"
+clean() {
+  env -i HOME="$build_home" PATH="$build_home/tools/binaryen-$binaryen/bin:/usr/bin:/bin" \
+    EXTISM_PYTHON_WASI_DEPS_DIR="$build_home/tools/extism-py/share/extism-py" "$@"
+}
 
-# The compiler looks for its libraries in the home folder unless told otherwise.
-export EXTISM_PYTHON_WASI_DEPS_DIR="$tools/extism-py/share/extism-py"
+cd "$root/examples/mods/contador"
+clean "$build_home/tools/extism-js" plugin.js -i plugin.d.ts -o plugin.wasm
+
 cd "$root/examples/mods/pausa"
-"$tools/extism-py/bin/extism-py" plugin.py -o plugin.wasm
+clean "$build_home/tools/extism-py/bin/extism-py" plugin.py -o plugin.wasm
