@@ -13,11 +13,14 @@ function modLine({ id, name, author, description, enabled, problem }, toggle) {
   ]);
 }
 
-export function createModList({ mods, rejected, folder }, toggle) {
-  const notes = [`Para instalar um mod, copie a pasta dele para ${folder} e reabra esta janela.`];
+export function createModList({ mods, rejected, folder }, { toggle, install }) {
+  const button = element("button", { type: "button", className: "coat", textContent: "Instalar mod…" });
+  button.addEventListener("click", install);
+  const notes = [`Um mod instalado entra desligado. Ele também pode ser copiado para ${folder}.`];
   notes.push(...rejected.map((reason) => `Mod recusado. ${reason}`));
   return [
     ...mods.map((one) => modLine(one, toggle)),
+    element("div", { className: "row" }, [button]),
     ...notes.map(note),
   ];
 }

@@ -16,12 +16,12 @@ Para usar o MiAu, baixe o arquivo do seu computador e abra. Não precisa compila
 
 | Seu computador | Baixe |
 |---|---|
-| Windows 10 ou mais novo | [MiAu para Windows](../../releases/download/v0.1.0/MiAu-windows.exe) |
-| Mac com chip Apple (M1 em diante) | [MiAu para Mac Apple](../../releases/download/v0.1.0/MiAu-mac-apple.dmg) |
-| Mac com processador Intel | [MiAu para Mac Intel](../../releases/download/v0.1.0/MiAu-mac-intel.dmg) |
-| Ubuntu, Debian, Mint | [MiAu .deb](../../releases/download/v0.1.0/MiAu-linux.deb) |
-| Fedora, openSUSE | [MiAu .rpm](../../releases/download/v0.1.0/MiAu-linux.rpm) |
-| Outro Linux | [MiAu AppImage](../../releases/download/v0.1.0/MiAu-linux.AppImage) |
+| Windows 10 ou mais novo | [MiAu para Windows](../../releases/latest/download/MiAu-windows.exe) |
+| Mac com chip Apple (M1 em diante) | [MiAu para Mac Apple](../../releases/latest/download/MiAu-mac-apple.dmg) |
+| Mac com processador Intel | [MiAu para Mac Intel](../../releases/latest/download/MiAu-mac-intel.dmg) |
+| Ubuntu, Debian, Mint | [MiAu .deb](../../releases/latest/download/MiAu-linux.deb) |
+| Fedora, openSUSE | [MiAu .rpm](../../releases/latest/download/MiAu-linux.rpm) |
+| Outro Linux | [MiAu AppImage](../../releases/latest/download/MiAu-linux.AppImage) |
 
 No Mac, para saber o chip: menu da maçã → "Sobre Este Mac".
 
@@ -29,20 +29,46 @@ O sistema avisa que o autor é desconhecido, porque o instalador não tem certif
 
 - **Windows:** na tela "O Windows protegeu o seu computador", clique em "Mais informações" e em
   "Executar assim mesmo".
-- **Mac:** abra o arquivo e arraste o MiAu para Aplicativos. Abra o MiAu. Se o Mac bloquear, vá em
-  Ajustes do Sistema → Privacidade e Segurança → "Abrir Mesmo Assim". Para o pet digitar junto,
-  libere o MiAu em "Monitoramento de Entrada" (ou "Acessibilidade") e abra o app de novo.
+- **Mac:** o sistema pede duas permissões. Siga o passo a passo em
+  [Permissões no Mac](#permissões-no-mac).
 - **Linux:** precisa de Ubuntu 22.04, Debian 12 ou mais novo, em sessão X11. No Wayland, o sistema não entrega as teclas de outras janelas.
   No AppImage, marque o arquivo como executável antes de abrir.
 
-### Mods prontos
+### Mods
 
-Baixe o [pacote de mods](../../releases/download/v0.1.0/MiAu-mods.zip), com as cinco raças de cachorro e os outros exemplos.
+Os mods de exemplo já vêm no app, desligados. No pet, clique com o botão direito, escolha
+"Personalizar pet…" e marque o mod em **Mods**.
 
-1. No MiAu, clique com o botão direito no pet e em "Personalizar pet…". A pasta de mods aparece na
-   janela.
-2. Extraia o pacote dentro dessa pasta.
-3. Feche e abra a janela, e ligue o mod.
+Para usar um mod de outra pessoa, clique em **Instalar mod…** e escolha o arquivo `.zip`. Instale
+somente mods de quem você confia. Para as raças: ligue o mod **Raças**, clique em **Cachorro** e
+escolha em **Raça**.
+
+## Permissões no Mac
+
+O MiAu não tem certificado pago da Apple. Por isso o Mac pede sua autorização, uma vez.
+
+**1. Abrir o app.** Abra o `.dmg`, arraste o MiAu para Aplicativos e abra. O Mac avisa que o item
+não foi aberto. Clique em **OK**, e não em "Mover para o Lixo".
+
+**2. Liberar o app.** Abra o menu da maçã → Ajustes do Sistema → Privacidade e Segurança. Desça até
+"Segurança" e clique em **Abrir Mesmo Assim**.
+
+<img src="docs/images/mac-ajustes.png" width="560" alt="Ajustes do Sistema, Privacidade e Segurança, com o botão Abrir Mesmo Assim">
+
+**3. Confirmar.** Clique outra vez em **Abrir Mesmo Assim**.
+
+<img src="docs/images/mac-confirmar.png" width="220" alt="Aviso Abrir o Item MiAu, com o botão Abrir Mesmo Assim">
+
+**4. Permitir as teclas.** Para o pet digitar junto, o MiAu precisa saber que uma tecla foi apertada.
+Clique em **Abrir Ajustes do Sistema** e ligue o MiAu em "Monitoramento de Entrada". Feche o MiAu
+(pelo ícone da patinha) e abra de novo.
+
+<img src="docs/images/mac-teclas.png" width="420" alt="Aviso Recebimento de Acionamento de Tecla, com o botão Abrir Ajustes do Sistema">
+
+Veja em [Privacidade](#privacidade) o que o app faz com as teclas.
+
+**Depois de atualizar o MiAu,** o Mac pode pedir tudo de novo. Se o pet não digitar com a permissão
+já ligada, remova o MiAu da lista de "Monitoramento de Entrada" (botão −) e abra o app.
 
 ## O que o pet faz
 
@@ -106,6 +132,9 @@ Outras distribuições Linux: veja os
 
     npm run tauri build
 
+Os mods de exemplo vão dentro do app. Os que têm lógica precisam ser compilados antes, como explica
+[docs/mods.md](docs/mods.md). Sem isso, o app compila sem eles e avisa.
+
 O app compilado e os instaladores ficam em `target/release/`, os instaladores em `bundle/`. Cada
 sistema gera somente os próprios instaladores.
 
@@ -116,13 +145,9 @@ sistema gera somente os próprios instaladores.
 
 ## Mods
 
-Um mod é uma pasta em `mods/`, dentro da pasta de configuração do app. Ele pode trazer itens, raças
-de cachorro e lógica. Todo mod começa desligado.
-
-Os instaladores não incluem os mods. O [pacote de mods](#mods-prontos) traz os exemplos prontos.
-Para usar um exemplo do código, copie a pasta dele para `mods/`, reabra
-"Personalizar pet…" e ligue o mod. O mais simples é o [Raças](examples/mods/racas), com Lulu da
-Pomerânia, Pinscher, Shiba, Labrador e Border Collie. Ele não precisa ser compilado.
+Um mod é uma pasta. Ele pode trazer itens, raças de cachorro e lógica. Todo mod começa desligado.
+Os exemplos abaixo vêm no app. Os seus vão para a pasta `mods/`, na pasta de configuração, pelo
+botão **Instalar mod…** ou copiando a pasta. Um mod seu com o nome de um exemplo toma o lugar dele.
 
 | Exemplo | O que faz | Linguagem |
 |---|---|---|
@@ -143,7 +168,8 @@ Pomerânia, Pinscher, Shiba, Labrador e Border Collie. Ele não precisa ser comp
   o que muda entre eles. Quem editar a arte mantém os `id` das camadas e os grupos `wear`.
 - `items/`: as roupinhas, os acessórios, o teclado e o mouse do app.
 - `host/`: roda a lógica dos mods, isolada.
-- `examples/mods/`: os mods de exemplo.
+- `examples/mods/`: os mods de exemplo, que vão dentro do app.
+- `scripts/`: junta os mods de exemplo antes de compilar.
 
 ## Licença
 

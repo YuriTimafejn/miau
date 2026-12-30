@@ -10,8 +10,16 @@ meu-mod/
   breeds/       raças de cachorro (opcional)
 ```
 
-Copie a pasta para a pasta `mods` do MiAu (dentro da [pasta de configuração](../README.md#uso)) e reabra a janela "Personalizar pet…". Todo mod começa
-desligado. Um mod só com `items/` serve para trocar teclado, mouse ou roupas. O nome da pasta
+Copie a pasta para a pasta `mods` do MiAu (dentro da [pasta de configuração](../README.md#uso)) e
+reabra a janela "Personalizar pet…". Todo mod começa desligado.
+
+## Distribuir um mod
+
+Compacte a pasta do mod em um `.zip`. A pessoa clica em **Instalar mod…** e escolhe o arquivo. Um
+`.zip` pode levar vários mods, um por pasta. Instalar de novo troca a versão anterior e desliga o
+mod, até a pessoa ligar outra vez. O limite é de 128 MB descompactados e 2000 arquivos.
+
+Um mod só com `items/` serve para trocar teclado, mouse ou roupas. O nome da pasta
 identifica o mod: se você o mudar, a pessoa perde a ativação e as cores escolhidas.
 
 ```json
@@ -110,7 +118,8 @@ cargo build --release --target wasm32-unknown-unknown
 cp target/wasm32-unknown-unknown/release/carinho.wasm plugin.wasm
 ```
 
-Depois, copie `mod.json`, `plugin.wasm` e `items/` para `mods/carinho/`.
+O `npm run tauri dev` e o `build` levam o exemplo compilado para dentro do app. Para testar em um MiAu
+já instalado, compacte `mod.json`, `plugin.wasm` e `items/` em um `.zip` e use **Instalar mod…**.
 
 ## Curtindo um som
 
@@ -142,8 +151,8 @@ compila para dentro do `plugin.wasm`, inclusive senhas e tokens. O script acima 
 ambiente vazio. Se você chamar o compilador direto, use `env -i`. Em Rust, o arquivo guarda o caminho
 da sua pasta pessoal. Para evitar, compile com `RUSTFLAGS="--remap-path-prefix=$HOME=/build"`.
 
-O `plugin.wasm` pronto funciona no Linux, no Windows e no macOS. Depois de compilar, copie `mod.json`
-e `plugin.wasm` para `mods/contador/` ou `mods/pausa/`.
+O `plugin.wasm` pronto funciona no Linux, no Windows e no macOS, e vai para dentro do app no próximo
+`build`.
 
 O compilador de JavaScript roda também no Windows e no macOS. O de Python não tem versão para Windows
 e está na versão 0.1. Um mod em Python fica com cerca de 10 MB, um em JavaScript com 2,4 MB e um em
