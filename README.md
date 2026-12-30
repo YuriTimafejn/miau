@@ -35,3 +35,7 @@ Gato de mesa que digita junto com você. Windows, macOS e Linux (X11).
 ## Licença
 
 MIT. Veja [LICENSE](LICENSE).
+
+## Instaladores
+
+O workflow `build` testa e compila em Linux, Windows e macOS. Baixe os instaladores na página da execução, na aba Actions.
