@@ -10,6 +10,8 @@ body {
 header {
   position: sticky;
   top: 0;
+  /* Above the faded notes, which would otherwise be painted over the cat. */
+  z-index: 1;
   display: flex;
   justify-content: center;
   background: #cfe0ea;
