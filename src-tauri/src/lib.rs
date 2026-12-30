@@ -1,3 +1,4 @@
+mod closet;
 mod input;
 mod menu;
 mod store;
@@ -67,10 +68,15 @@ pub fn run() {
             studio::current_settings,
             studio::look_presets,
             studio::set_look,
+            studio::list_items,
+            studio::wear,
+            studio::dye,
         ])
         .on_window_event(move |window, event| window::follow(window, event, &placed))
         .setup(move |app| {
-            app.manage(store::Store::open(app.path().app_config_dir()?));
+            let config = app.path().app_config_dir()?;
+            app.manage(closet::Closet::open(config.join("items")));
+            app.manage(store::Store::open(config));
             menu::create(app)?;
             window::open(app, &live)?;
             input::start(app.handle().clone(), live.clone());

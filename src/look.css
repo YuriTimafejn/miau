@@ -62,3 +62,19 @@ input[type="color"] {
   height: 28px;
   padding: 0;
 }
+
+.slot {
+  margin-bottom: 6px;
+}
+
+.slot > label {
+  width: 72px;
+}
+
+.note {
+  margin: 4px 0 0;
+  font-size: 12px;
+  opacity: 0.75;
+  overflow-wrap: anywhere;
+  user-select: text;
+}

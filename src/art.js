@@ -9,10 +9,26 @@ export async function loadCat(container) {
   return container.querySelector("svg");
 }
 
+function setColors(node, prefix, colors) {
+  for (const [name, color] of Object.entries(colors)) {
+    node.style.setProperty(`--${prefix}${name}`, color);
+  }
+}
+
 // `colors` maps a CSS variable name to a colour; `look` holds the pattern of each part.
 export function paint(cat, { look, colors }) {
-  for (const [name, color] of Object.entries(colors)) cat.style.setProperty(`--${name}`, color);
+  setColors(cat, "", colors);
   for (const [name, part] of Object.entries(PAINTED_PARTS)) {
     cat.setAttribute(`data-${name}`, look[part].pattern);
+  }
+}
+
+// `pieces` maps a slot to the drawings of the item worn there. The core made them safe.
+export function dress(cat, { pieces }) {
+  for (const anchor of cat.querySelectorAll(".wear")) {
+    const piece = pieces[anchor.dataset.slot];
+    anchor.innerHTML = piece?.[anchor.dataset.pose] ?? "";
+    anchor.removeAttribute("style");
+    setColors(anchor, "dye-", piece?.colors ?? {});
   }
 }

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" id="cat" data-body="striped" viewBox="0 0 240 200" width="240" height="200">
-  <!-- Art guide: keep the layer ids. State classes on the root: "sleeping", "breath-in", "tap-left", "tap-right", "on-mouse", "click-left", "click-right" and "petted". -->
+  <!-- Art guide: keep the layer ids and the "wear" groups, where clothes go. State classes on the root: "sleeping", "breath-in", "tap-left", "tap-right", "on-mouse", "click-left", "click-right" and "petted". -->
   <style>
     /* The app overrides these on the root. The values here are the orange cat. */
     #cat { --body: #f4a259; --body-mark: #b77943; --ears: #f4a259; --ears-mark: #b77943; --tail: #f4a259; --tail-mark: #b77943; --paws: #ffe8cc; --paws-mark: #bfae99; --belly: #ffe8cc; --pink: #f28ca0; --line: #492f22; --face: #492f22; --eye: #4a2f22; }
@@ -19,7 +19,7 @@
     .ear-stripe { fill: none; stroke: var(--ears-mark); stroke-width: 4; stroke-linecap: round; }
     .face { fill: none; stroke: var(--face); stroke-width: 3; stroke-linecap: round; }
     #layer-sleeping, #zzz, #key-light-left, #key-light-right, #button-light-left, #button-light-right { display: none; }
-    .sleeping #layer-tail, .sleeping #layer-body, .sleeping #layer-head, .sleeping #layer-outfit, .sleeping #layer-paws { display: none; }
+    .sleeping #layer-tail, .sleeping #layer-body, .sleeping #layer-head, .sleeping [data-pose="awake"], .sleeping #layer-paws { display: none; }
     #eyes-closed, #hearts { display: none; }
     #eyes-open { transform: translate(var(--gaze-x, 0px), var(--gaze-y, 0px)); }
     #layer-head { transform-origin: 120px 115px; transition: transform 0.2s ease-out; }
@@ -52,6 +52,7 @@
       <ellipse cx="171" cy="148" rx="11" ry="10"/>
     </g>
   </g>
+  <g class="wear" data-slot="body" data-pose="awake"></g>
   <g id="layer-head">
     <path class="outline ear" d="M64 62 L62 16 L102 34 Z"/>
     <path class="outline ear" d="M176 62 L178 16 L138 34 Z"/>
@@ -77,8 +78,10 @@
     <path d="M114 90 L126 90 L120 96 Z" style="fill: var(--pink)"/>
     <path class="face" d="M120 96 Q114 106 106 99 M120 96 Q126 106 134 99"/>
     <path class="stroke" d="M72 90 L44 86 M72 99 L46 104 M168 90 L196 86 M168 99 L194 104"/>
+    <g class="wear" data-slot="face" data-pose="awake"></g>
+    <g class="wear" data-slot="head" data-pose="awake"></g>
   </g>
-  <g id="layer-outfit"></g>
+  <g class="wear" data-slot="neck" data-pose="awake"></g>
   <g id="layer-keyboard">
     <rect class="outline" x="22" y="156" width="154" height="36" rx="10" fill="#8ea7e9"/>
     <path d="M34 167 H164 M34 180 H164" fill="none" stroke="#e8eeff" stroke-width="8" stroke-linecap="round" stroke-dasharray="5 11"/>
@@ -119,6 +122,7 @@
         <ellipse cx="146" cy="128" rx="20" ry="12" transform="rotate(18 146 128)"/>
         <ellipse cx="170" cy="150" rx="9" ry="11"/>
       </g>
+      <g class="wear" data-slot="body" data-pose="sleeping"></g>
       <path d="M170 154 C192 178 150 184 112 176" fill="none" style="stroke: var(--line)" stroke-width="20" stroke-linecap="round"/>
     <path d="M170 154 C192 178 150 184 112 176" fill="none" style="stroke: var(--body)" stroke-width="12" stroke-linecap="round"/>
     <path d="M150.5 179.1 C139.1 179.9 125.3 178.8 112 176" fill="none" style="stroke: var(--tail)" stroke-width="12" stroke-linecap="round"/>
@@ -139,6 +143,8 @@
       <path d="M73 144 L81 144 L77 148 Z" style="fill: var(--pink)"/>
       <path class="face" d="M77 148 Q73 154 68 150 M77 148 Q81 154 86 150"/>
       <path class="stroke" d="M40 142 L20 140 M41 149 L22 154 M114 142 L134 140 M113 149 L132 154"/>
+      <g class="wear" data-slot="face" data-pose="sleeping"></g>
+      <g class="wear" data-slot="head" data-pose="sleeping"></g>
       <ellipse class="outline paw" cx="56" cy="164" rx="18" ry="11"/>
       <ellipse class="outline paw" cx="100" cy="164" rx="18" ry="11"/>
       <path class="mark paws-striped paw-stripe" d="M48 158 L64 158 M92 158 L108 158"/>
@@ -146,6 +152,7 @@
         <ellipse cx="50" cy="161" rx="8" ry="6"/>
         <ellipse cx="107" cy="166" rx="7" ry="5"/>
       </g>
+      <g class="wear" data-slot="neck" data-pose="sleeping"></g>
     </g>
   </g>
   <g id="zzz" fill="#4a2f22" font-family="sans-serif" font-weight="bold">

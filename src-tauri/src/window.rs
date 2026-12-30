@@ -65,7 +65,7 @@ pub(crate) fn apply(window: &WebviewWindow, settings: &Settings) -> tauri::Resul
     } else {
         window.hide()?;
     }
-    window.emit("settings", View::from(settings.clone()))
+    window.emit("settings", View::of(window.app_handle(), settings.clone()))
 }
 
 /// Remembers where the person left the cat, and tells its eyes where they are.

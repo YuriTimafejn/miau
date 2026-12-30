@@ -1,6 +1,8 @@
 // The studio window: each part of the cat gets its own colour and pattern.
 
-import { loadCat, paint } from "./art.js";
+import { dress, loadCat, paint } from "./art.js";
+import { colorPicker, element } from "./dom.js";
+import { createWardrobe } from "./wardrobe.js";
 
 const FUR_COLORS = [
   ["Laranja", "#f4a259"],
@@ -35,15 +37,10 @@ const PARTS = [
 ];
 
 let cat;
+let wardrobe;
 let look;
 let custom;
 const refreshers = [];
-
-function element(tag, properties = {}, children = []) {
-  const node = Object.assign(document.createElement(tag), properties);
-  node.append(...children);
-  return node;
-}
 
 function report(error) {
   const problem = document.getElementById("problem");
@@ -55,11 +52,17 @@ function show(view) {
   look = view.look;
   custom = view.custom;
   paint(cat, view);
+  dress(cat, view);
+  wardrobe.show(view);
   refreshers.forEach((refresh) => refresh());
 }
 
+function send(command, values) {
+  window.__TAURI__.core.invoke(command, values).catch(report);
+}
+
 function save(next) {
-  window.__TAURI__.core.invoke("set_look", { look: next }).catch(report);
+  send("set_look", { look: next });
 }
 
 function colorOf({ key, fur }) {
@@ -83,9 +86,9 @@ function colorControls(part) {
     refreshers.push(() => swatch.setAttribute("aria-pressed", colorOf(part) === color));
     return swatch;
   });
-  const picker = element("input", { type: "color", title: "Outra cor" });
-  picker.setAttribute("aria-label", `${part.title}: outra cor`);
-  picker.addEventListener("change", () => save(withColor(part, picker.value)));
+  const picker = colorPicker({ name: `${part.title}: outra cor`, title: "Outra cor" }, (color) =>
+    save(withColor(part, color)),
+  );
   refreshers.push(() => (picker.value = colorOf(part)));
   return [...swatches, picker];
 }
@@ -134,6 +137,8 @@ async function start() {
     coatButton("Personalizado", () => custom),
   );
   document.getElementById("parts").append(...PARTS.map(partSection));
+  wardrobe = createWardrobe(await core.invoke("list_items"), send);
+  document.getElementById("clothes").append(...wardrobe.nodes);
   await event.listen("settings", ({ payload }) => show(payload));
   show(await core.invoke("current_settings"));
 }

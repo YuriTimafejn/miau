@@ -3,10 +3,11 @@
 use std::collections::BTreeMap;
 use std::thread;
 
-use miau_core::{Look, Preset, Settings};
+use miau_core::{Color, Item, Look, Piece, Preset, Settings, Slot};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
 
+use crate::closet::Closet;
 use crate::store::Store;
 
 const LABEL: &str = "look";
@@ -17,15 +18,27 @@ pub(crate) struct View {
     #[serde(flatten)]
     settings: Settings,
     colors: BTreeMap<&'static str, String>,
+    pieces: BTreeMap<Slot, Piece>,
 }
 
-impl From<Settings> for View {
-    fn from(settings: Settings) -> Self {
+impl View {
+    pub(crate) fn of(app: &AppHandle, settings: Settings) -> Self {
         View {
             colors: settings.look.colors(),
+            pieces: settings
+                .outfit
+                .pieces(&app.state::<Closet>().lock().wardrobe),
             settings,
         }
     }
+}
+
+/// The items to choose from, and the folders that were refused.
+#[derive(Serialize)]
+pub(crate) struct Catalog {
+    items: Vec<Item>,
+    rejected: Vec<String>,
+    folder: String,
 }
 
 pub(crate) fn open(app: &AppHandle) {
@@ -49,8 +62,19 @@ pub(crate) fn open(app: &AppHandle) {
 }
 
 #[tauri::command]
-pub(crate) fn current_settings(store: State<'_, Store>) -> View {
-    store.settings().into()
+pub(crate) fn current_settings(app: AppHandle, store: State<'_, Store>) -> View {
+    View::of(&app, store.settings())
+}
+
+// Async: reading the folders must not hold the thread that draws the windows.
+#[tauri::command(async)]
+pub(crate) fn list_items(closet: State<'_, Closet>) -> Catalog {
+    let loaded = closet.reload();
+    Catalog {
+        items: loaded.wardrobe.items().cloned().collect(),
+        rejected: loaded.rejected.clone(),
+        folder: closet.folder().display().to_string(),
+    }
 }
 
 #[tauri::command]
@@ -63,8 +87,53 @@ pub(crate) fn look_presets() -> Vec<(&'static str, Look)> {
 
 #[tauri::command]
 pub(crate) fn set_look(app: AppHandle, store: State<'_, Store>, look: Look) -> Result<(), String> {
-    let view = View::from(store.change(|settings| settings.paint(look)));
-    app.emit("settings", view)
+    publish(&app, store.change(|settings| settings.paint(look)))
+}
+
+/// Puts `item` on the cat, or empties the slot when there is none.
+#[tauri::command]
+pub(crate) fn wear(
+    app: AppHandle,
+    store: State<'_, Store>,
+    slot: Slot,
+    item: Option<String>,
+) -> Result<(), String> {
+    let item = item.map(|id| find(&app, &id)).transpose()?;
+    let settings = store.change(|settings| match &item {
+        Some(item) => settings.outfit.wear(item),
+        None => settings.outfit.take_off(slot),
+    });
+    publish(&app, settings)
+}
+
+#[tauri::command]
+pub(crate) fn dye(
+    app: AppHandle,
+    store: State<'_, Store>,
+    item: String,
+    key: String,
+    color: Color,
+) -> Result<(), String> {
+    let item = find(&app, &item)?;
+    publish(
+        &app,
+        store.change(|settings| settings.outfit.dye(&item, &key, color)),
+    )
+}
+
+fn find(app: &AppHandle, id: &str) -> Result<Item, String> {
+    let closet = app.state::<Closet>();
+    let loaded = closet.lock();
+    loaded
+        .wardrobe
+        .get(id)
+        .cloned()
+        .ok_or_else(|| format!("item desconhecido: {id}"))
+}
+
+/// Tells every window about a change.
+fn publish(app: &AppHandle, settings: Settings) -> Result<(), String> {
+    app.emit("settings", View::of(app, settings))
         .map_err(|error| error.to_string())
 }
 

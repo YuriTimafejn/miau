@@ -1,0 +1,5 @@
+{
+  "name": "Gravata-borboleta",
+  "slot": "neck",
+  "colors": [{ "key": "main", "label": "Laço", "default": "#3f6fb5" }]
+}

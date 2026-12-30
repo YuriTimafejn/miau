@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200">
+  <path class="outline" d="M52 168 C52 112 80 98 120 98 C160 98 188 112 188 168 Z" style="fill: var(--dye-main)"/>
+  <path d="M55 146 C90 156 150 156 185 146" fill="none" style="stroke: var(--dye-stripe)" stroke-width="9"/>
+</svg>

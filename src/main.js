@@ -1,4 +1,4 @@
-import { loadCat, paint } from "./art.js";
+import { dress, loadCat, paint } from "./art.js";
 import { createPetting } from "./petting.js";
 import { drawPixelated } from "./pixel.js";
 
@@ -113,6 +113,7 @@ function react(cat, { kind, value }) {
 function applySettings(cat, settings) {
   const { style, opacity } = settings;
   paint(cat, settings);
+  dress(cat, settings);
   pixelStyle = style === "pixel";
   visible = settings.visible ?? true;
   stage.style.opacity = OPACITIES[opacity];
