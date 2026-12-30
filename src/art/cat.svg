@@ -7,6 +7,8 @@
     .canine { display: none; }
     #cat[data-pet="dog"] .canine { display: inline; }
     #cat[data-pet="dog"] .feline { display: none; }
+    /* A breed, brought by a mod, takes the place of what is only of the mutt. */
+    #cat[data-pet="dog"][data-breed] .mutt { display: none; }
     .muzzle { fill: var(--belly, #f6dfb8); }
     .muzzle-line { fill: none; stroke: var(--muzzle-line, #492f22); stroke-width: 3; stroke-linecap: round; }
     /* An item worn on the desk takes the place of the standard drawing. */
@@ -64,11 +66,14 @@
     <path class="mark tail-patched" d="M220.7 112.3 C218.8 104.3 213 98.6 205 100" fill="none" style="stroke: var(--tail-mark)" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 13"/>
     </g>
     <g class="canine">
+      <g class="mutt">
       <path d="M180 154 C206 150 216 130 211 106" fill="none" style="stroke: var(--line)" stroke-width="26" stroke-linecap="round"/>
       <path d="M180 154 C206 150 216 130 211 106" fill="none" style="stroke: var(--body)" stroke-width="18" stroke-linecap="round"/>
       <path d="M213 122 C213 116 212 111 211 106" fill="none" style="stroke: var(--tail)" stroke-width="18" stroke-linecap="round"/>
       <path class="mark tail-striped" d="M213 122 C213 116 212 111 211 106" fill="none" style="stroke: var(--tail-mark)" stroke-width="18" stroke-dasharray="4 7"/>
       <path class="mark tail-patched" d="M213 122 C213 116 212 111 211 106" fill="none" style="stroke: var(--tail-mark)" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 12"/>
+      </g>
+      <g class="breed-part" data-part="tail"></g>
     </g>
   </g>
   <g id="layer-body">
@@ -90,12 +95,14 @@
     <path class="mark ears-striped ear-stripe" d="M67 27 L78 29 M172 27 L161 29"/>
     <path class="mark ears-patched" d="M63 18 L82 25 L65 36 Z M177 18 L158 25 L175 36 Z" style="fill: var(--ears-mark)"/>
     </g>
+    <g class="breed-part" data-part="behind"></g>
     <ellipse class="outline fur" cx="120" cy="76" rx="64" ry="50"/>
     <path class="mark body-striped stripe" d="M106 32 L108 44 M120 30 L120 45 M134 32 L132 44"/>
     <g class="mark body-patched" style="fill: var(--body-mark)">
       <ellipse cx="152" cy="49" rx="21" ry="13" transform="rotate(28 152 49)"/>
       <ellipse cx="70" cy="70" rx="9" ry="15"/>
     </g>
+    <g class="breed-part" data-part="markings"></g>
     <g id="eyes-open" style="fill: var(--eye)">
       <ellipse cx="94" cy="76" rx="7" ry="10"/>
       <ellipse cx="146" cy="76" rx="7" ry="10"/>
@@ -111,6 +118,7 @@
     <path class="stroke" d="M72 90 L44 86 M72 99 L46 104 M168 90 L196 86 M168 99 L194 104"/>
     </g>
     <g class="canine">
+      <g class="mutt">
       <path class="outline ear" d="M80 32 C54 28 40 60 45 94 C49 110 70 106 73 86 C75 68 81 52 94 40 Z"/>
       <path class="outline ear" d="M160 32 C186 28 200 60 195 94 C191 110 170 106 167 86 C165 68 159 52 146 40 Z"/>
       <path class="mark ears-striped ear-stripe" d="M52 66 L65 68 M50 80 L63 82 M188 66 L175 68 M190 80 L177 82"/>
@@ -122,6 +130,8 @@
       <path d="M111 89 C111 84 129 84 129 89 C129 94 123 98 120 98 C117 98 111 94 111 89 Z" style="fill: var(--line)"/>
       <path d="M113 109 Q113 122 120 122 Q127 122 127 109 Z" style="fill: var(--pink)"/>
       <path class="muzzle-line" d="M120 98 V106 M120 106 Q113 113 105 107 M120 106 Q127 113 135 107"/>
+      </g>
+      <g class="breed-part" data-part="front"></g>
     </g>
     <g class="wear" data-slot="face" data-pose="awake"></g>
     <g class="wear" data-slot="head" data-pose="awake"></g>
@@ -191,11 +201,13 @@
       <path class="mark ears-striped ear-stripe" d="M39 90 L48 92 M115 90 L106 92"/>
       <path class="mark ears-patched" d="M35 82 L50 91 L38 99 Z M119 82 L104 91 L116 99 Z" style="fill: var(--ears-mark)"/>
       </g>
+      <g class="breed-part" data-part="sleeping-behind"></g>
       <ellipse class="outline fur" cx="77" cy="134" rx="46" ry="34"/>
       <path class="mark body-striped stripe" d="M67 105 L68 114 M77 104 L77 115 M87 105 L86 114"/>
       <g class="mark body-patched" style="fill: var(--body-mark)">
         <ellipse cx="100" cy="116" rx="16" ry="10" transform="rotate(28 100 116)"/>
       </g>
+      <g class="breed-part" data-part="sleeping-markings"></g>
       <path class="face" d="M54 134 Q62 141 70 134 M84 134 Q92 141 100 134"/>
       <g class="feline">
       <path d="M73 144 L81 144 L77 148 Z" style="fill: var(--pink)"/>
@@ -203,6 +215,7 @@
       <path class="stroke" d="M40 142 L20 140 M41 149 L22 154 M114 142 L134 140 M113 149 L132 154"/>
       </g>
       <g class="canine">
+        <g class="mutt">
         <path class="outline ear" d="M54 104 C32 100 22 126 26 146 C30 162 48 158 50 142 C51 128 55 116 66 108 Z"/>
         <path class="outline ear" d="M100 104 C122 100 132 126 128 146 C124 162 106 158 104 142 C103 128 99 116 88 108 Z"/>
         <path class="mark ears-striped ear-stripe" d="M32 126 L44 128 M122 126 L110 128"/>
@@ -213,6 +226,8 @@
         <ellipse class="muzzle" cx="77" cy="149" rx="20" ry="13"/>
         <path d="M71 142 C71 138 83 138 83 142 C83 146 79 148 77 148 C75 148 71 146 71 142 Z" style="fill: var(--line)"/>
         <path class="muzzle-line" d="M77 148 V152 M77 152 Q73 156 68 153 M77 152 Q81 156 86 153"/>
+        </g>
+        <g class="breed-part" data-part="sleeping-front"></g>
       </g>
       <g class="wear" data-slot="face" data-pose="sleeping"></g>
       <g class="wear" data-slot="head" data-pose="sleeping"></g>

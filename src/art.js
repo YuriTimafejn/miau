@@ -25,7 +25,12 @@ export function paint(cat, { pet, look, colors }) {
 }
 
 // `pieces` maps a slot to the drawings of the item worn there. The core made them safe.
-export function dress(cat, { pieces }) {
+export function dress(cat, { pieces, breed_art: breed }) {
+  // A breed covers the face, ears and tail of the mutt.
+  cat.toggleAttribute("data-breed", Boolean(breed));
+  for (const anchor of cat.querySelectorAll(".breed-part")) {
+    anchor.innerHTML = breed?.[anchor.dataset.part] ?? "";
+  }
   for (const anchor of cat.querySelectorAll(".wear")) {
     const piece = pieces[anchor.dataset.slot];
     anchor.innerHTML = piece?.[anchor.dataset.pose] ?? "";

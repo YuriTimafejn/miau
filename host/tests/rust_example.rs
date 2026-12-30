@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use miau_core::{Item, ItemFiles, ModCommand, ModEvent, ModManifest};
+use miau_core::{BREED_PARTS, Breed, Item, ItemFiles, ModCommand, ModEvent, ModManifest};
 use miau_host::LogicMod;
 
 fn example(path: &str) -> std::path::PathBuf {
@@ -69,5 +69,26 @@ fn the_example_files_are_accepted() {
             };
             Item::parse(item, files).unwrap();
         }
+    }
+}
+
+#[test]
+fn the_five_breeds_are_accepted() {
+    let manifest = fs::read_to_string(example("racas/mod.json")).unwrap();
+    ModManifest::parse("racas", &manifest).unwrap();
+    let ids = [
+        "border-collie",
+        "labrador",
+        "lulu-da-pomerania",
+        "pinscher",
+        "shiba",
+    ];
+    for id in ids {
+        let file = |name: &str| fs::read_to_string(example(&format!("racas/breeds/{id}/{name}")));
+        let drawings = BREED_PARTS
+            .iter()
+            .filter_map(|part| Some((part.to_string(), file(&format!("{part}.svg")).ok()?)))
+            .collect();
+        Breed::parse(id, &file("breed.json").unwrap(), &drawings).unwrap();
     }
 }

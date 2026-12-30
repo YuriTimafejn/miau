@@ -1,11 +1,11 @@
 //! Loads the items: the ones inside the app and the folders that people add.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::{fs, io};
 
-use miau_core::{BUILT_IN_ITEMS, Item, ItemError, ItemFiles, Wardrobe};
+use miau_core::{BREED_PARTS, BUILT_IN_ITEMS, Breed, Item, ItemError, ItemFiles, Wardrobe};
 
 use crate::mods;
 
@@ -15,6 +15,8 @@ const MAX_FILE_BYTES: u64 = 256 * 1024;
 #[derive(Default)]
 pub(crate) struct Loaded {
     pub(crate) wardrobe: Wardrobe,
+    /// By id. Only mods bring breeds.
+    pub(crate) breeds: BTreeMap<String, Breed>,
     /// Folders that could not be used, each with the reason.
     pub(crate) rejected: Vec<String>,
 }
@@ -72,6 +74,10 @@ fn load(folder: &Path, mods: &Path, enabled: &BTreeSet<String>) -> Loaded {
         if items.is_dir() {
             loaded.take_folder(&items, Some(&one.id));
         }
+        let breeds = one.folder.join("breeds");
+        if breeds.is_dir() {
+            loaded.take_breeds(&breeds, &one.id);
+        }
     }
     loaded
 }
@@ -87,6 +93,18 @@ impl Loaded {
                     self.take(&format!("{owner}/{name}"), item);
                 }
                 None => self.take(&name, item),
+            }
+        }
+    }
+
+    fn take_breeds(&mut self, folder: &Path, owner: &str) {
+        for (name, path) in subfolders(folder) {
+            match read_breed(&name, &path) {
+                Ok(breed) => {
+                    let breed = breed.owned_by(owner);
+                    self.breeds.insert(breed.id.clone(), breed);
+                }
+                Err(error) => self.rejected.push(format!("{owner}/{name}: {error}")),
             }
         }
     }
@@ -111,6 +129,18 @@ fn read_item(id: &str, folder: &Path) -> Result<Item, ItemError> {
         sleeping: sleeping.as_deref(),
     };
     Item::parse(id, files)
+}
+
+fn read_breed(id: &str, folder: &Path) -> Result<Breed, ItemError> {
+    let manifest = read(&folder.join("breed.json"))?
+        .ok_or_else(|| ItemError("falta o arquivo breed.json".into()))?;
+    let mut drawings = BTreeMap::new();
+    for part in BREED_PARTS {
+        if let Some(drawing) = read(&folder.join(format!("{part}.svg")))? {
+            drawings.insert(part.to_string(), drawing);
+        }
+    }
+    Breed::parse(id, &manifest, &drawings)
 }
 
 /// The folders inside `folder`, by name.

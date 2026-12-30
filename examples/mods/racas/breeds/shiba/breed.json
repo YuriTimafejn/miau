@@ -1,0 +1,32 @@
+{
+  "name": "Shiba",
+  "coats": [
+    {
+      "name": "Ruivo",
+      "ears": "#d9863f",
+      "body": "#d9863f",
+      "tail_tip": "#f7e6cc",
+      "paws": "#f7e6cc",
+      "chest": "#f7e6cc",
+      "eyes": "#3b261c"
+    },
+    {
+      "name": "Preto e caramelo",
+      "ears": "#3f3b47",
+      "body": "#3f3b47",
+      "tail_tip": "#e9cfa4",
+      "paws": "#e9cfa4",
+      "chest": "#e9cfa4",
+      "eyes": "#b07a34"
+    },
+    {
+      "name": "Creme",
+      "ears": "#efd9b0",
+      "body": "#efd9b0",
+      "tail_tip": "#fff3dc",
+      "paws": "#fff3dc",
+      "chest": "#fff3dc",
+      "eyes": "#3b261c"
+    }
+  ]
+}

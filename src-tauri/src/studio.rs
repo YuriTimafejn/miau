@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::thread;
 
-use miau_core::{Color, Item, Look, Pet, Piece, Preset, Settings, Slot};
+use miau_core::{Breed, Color, Item, Look, Pet, Piece, Preset, Settings, Slot};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
 
@@ -21,17 +21,28 @@ pub(crate) struct View {
     colors: BTreeMap<&'static str, String>,
     pieces: BTreeMap<Slot, Piece>,
     dancing: bool,
+    /// The drawings of the breed of the dog, by part. Absent for a cat or a mutt.
+    breed_art: Option<BTreeMap<&'static str, String>>,
 }
 
 impl View {
     pub(crate) fn of(app: &AppHandle, settings: Settings) -> Self {
         let mods = app.state::<Mods>();
+        // Asked before the closet is locked, so that the two locks are never held together.
+        let (lent, dancing) = (mods.lent(), mods.dancing());
+        let closet = app.state::<Closet>();
+        let loaded = closet.lock();
+        let breed_art = settings
+            .breed
+            .as_ref()
+            .filter(|_| settings.pet == Pet::Dog)
+            .and_then(|id| loaded.breeds.get(id))
+            .map(|breed| breed.art.clone());
         View {
-            dancing: mods.dancing(),
+            breed_art,
+            dancing,
             colors: settings.look.colors(),
-            pieces: settings
-                .outfit
-                .pieces(&app.state::<Closet>().lock().wardrobe, &mods.lent()),
+            pieces: settings.outfit.pieces(&loaded.wardrobe, &lent),
             settings,
         }
     }
@@ -97,6 +108,40 @@ pub(crate) fn set_pet(app: AppHandle, store: State<'_, Store>, pet: Pet) -> Resu
 #[tauri::command]
 pub(crate) fn set_look(app: AppHandle, store: State<'_, Store>, look: Look) -> Result<(), String> {
     publish(&app, store.change(|settings| settings.paint(look)))
+}
+
+/// The breeds that the enabled mods bring.
+#[tauri::command]
+pub(crate) fn list_breeds(closet: State<'_, Closet>) -> Vec<Breed> {
+    closet.lock().breeds.values().cloned().collect()
+}
+
+/// Without an id the dog is a mutt again.
+#[tauri::command]
+pub(crate) fn set_breed(
+    app: AppHandle,
+    store: State<'_, Store>,
+    id: Option<String>,
+) -> Result<(), String> {
+    let coat = match &id {
+        Some(id) => app
+            .state::<Closet>()
+            .lock()
+            .breeds
+            .get(id)
+            .and_then(|breed| breed.coats.first().map(|coat| coat.look))
+            .ok_or_else(|| format!("raça desconhecida: {id}"))?,
+        None => Pet::Dog.first_look(),
+    };
+    publish(
+        &app,
+        store.change(|settings| settings.choose_breed(id, coat)),
+    )
+}
+
+#[tauri::command]
+pub(crate) fn set_coat(app: AppHandle, store: State<'_, Store>, look: Look) -> Result<(), String> {
+    publish(&app, store.change(|settings| settings.wear_coat(look)))
 }
 
 /// Puts `item` on the cat, or empties the slot when there is none.

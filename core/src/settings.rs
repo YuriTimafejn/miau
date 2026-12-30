@@ -68,6 +68,8 @@ pub struct Settings {
     /// `look`, `custom` and `outfit` are of this pet.
     pub pet: Pet,
     pub kept: Option<Dressing>,
+    /// Id of the breed of the dog. Without it, or without its mod, the dog is a mutt.
+    pub breed: Option<String>,
     pub look: Look,
     /// The last painting that is not a ready coat, so that trying one does not lose it.
     pub custom: Option<Look>,
@@ -90,6 +92,7 @@ impl Default for Settings {
             style: Style::default(),
             pet: Pet::default(),
             kept: None,
+            breed: None,
             look: Look::default(),
             custom: None,
             outfit: Outfit::default(),
@@ -141,6 +144,18 @@ impl Settings {
             outfit: std::mem::replace(&mut self.outfit, incoming.outfit),
         });
         self.pet = pet;
+    }
+
+    /// Changes the breed of the dog and gives it a usual coat of it. A personal painting stays
+    /// in `custom`.
+    pub fn choose_breed(&mut self, breed: Option<String>, coat: Look) {
+        self.breed = breed;
+        self.look = coat;
+    }
+
+    /// Puts on a ready coat of a breed. It is not a personal painting, so it is not kept as one.
+    pub fn wear_coat(&mut self, coat: Look) {
+        self.look = coat;
     }
 
     pub fn paint(&mut self, look: Look) {
@@ -342,6 +357,18 @@ mod tests {
         assert_eq!(loaded.outfit.worn[&Slot::Neck], "bow");
         loaded.choose_pet(Pet::Dog);
         assert_eq!(loaded.look, Preset::Chocolate.look());
+    }
+
+    #[test]
+    fn a_breed_brings_its_coat_and_keeps_the_personal_one() {
+        let mut settings = Settings::default();
+        settings.choose_pet(Pet::Dog);
+        settings.paint(painted());
+        settings.choose_breed(Some("racas/shiba".into()), Preset::Cream.look());
+        assert_eq!(settings.look, Preset::Cream.look());
+        assert_eq!(settings.custom, Some(painted()));
+        let text = settings.to_json().unwrap();
+        assert_eq!(Settings::from_json(&text).unwrap().breed, settings.breed);
     }
 
     #[test]

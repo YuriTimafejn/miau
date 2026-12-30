@@ -1,0 +1,32 @@
+{
+  "name": "Pinscher",
+  "coats": [
+    {
+      "name": "Preto e caramelo",
+      "ears": "#36323d",
+      "body": "#36323d",
+      "tail_tip": "#36323d",
+      "paws": "#c98445",
+      "chest": "#c98445",
+      "eyes": "#b07a34"
+    },
+    {
+      "name": "Caramelo",
+      "ears": "#b0602f",
+      "body": "#b0602f",
+      "tail_tip": "#b0602f",
+      "paws": "#cf8a55",
+      "chest": "#cf8a55",
+      "eyes": "#3b261c"
+    },
+    {
+      "name": "Chocolate",
+      "ears": "#6b3f2b",
+      "body": "#6b3f2b",
+      "tail_tip": "#6b3f2b",
+      "paws": "#c98445",
+      "chest": "#c98445",
+      "eyes": "#b07a34"
+    }
+  ]
+}
