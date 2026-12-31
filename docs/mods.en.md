@@ -18,6 +18,9 @@ Copy the folder into the `mods` folder of MiAu (inside the
 [configuration folder](../README.md#use)) and reopen the "Customize pet…" window. Every mod starts
 off.
 
+If your mod has the same name as a mod that comes with the app, yours is used. If its `api` is lower
+than the one of the app's mod, the app's mod is used: an old copy does not hide the new version.
+
 ## Sharing a mod
 
 Compress the mod folder into a `.zip`. The person clicks **Install mod…** and chooses the file. One

@@ -15,6 +15,9 @@ meu-mod/
 Copie a pasta para a pasta `mods` do MiAu (dentro da [pasta de configuração](../README.pt-BR.md#uso)) e
 reabra a janela "Personalizar pet…". Todo mod começa desligado.
 
+Se o seu mod tem o mesmo nome de um mod que vem no app, vale o seu. Se a `api` dele for menor que a
+do mod do app, vale o do app: assim uma cópia antiga não esconde a versão nova.
+
 ## Distribuir um mod
 
 Compacte a pasta do mod em um `.zip`. A pessoa clica em **Instalar mod…** e escolhe o arquivo. Um

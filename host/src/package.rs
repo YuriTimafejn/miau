@@ -13,6 +13,7 @@ const MANIFEST: &str = "mod.json";
 /// Room for a few mods that carry an interpreter, and far less than what fills a disk.
 const MAX_UNPACKED_BYTES: u64 = 128 * 1024 * 1024;
 const MAX_ENTRIES: usize = 2000;
+const MAX_MANIFEST_BYTES: u64 = 64 * 1024;
 /// `mod.json` itself, inside the folder of the mod, inside a folder that wraps the package.
 const MAX_MANIFEST_DEPTH: usize = 3;
 
@@ -157,7 +158,9 @@ fn stem(file: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// The mod folders in each of `folders`, by name. An earlier folder wins over a later one.
+/// The mod folders in each of `folders`, by name. An earlier folder wins over a later one,
+/// unless its mod was made for an older MiAu than the later one: a copy of an example that was
+/// added before must not hide the newer one that comes with the app.
 pub fn mod_folders(folders: &[&Path]) -> Vec<(String, PathBuf)> {
     let mut found = BTreeMap::new();
     for folder in folders {
@@ -168,11 +171,35 @@ pub fn mod_folders(folders: &[&Path]) -> Vec<(String, PathBuf)> {
         for entry in entries.filter_map(Result::ok) {
             let name = entry.file_name().to_string_lossy().into_owned();
             if entry.path().is_dir() && !name.starts_with('.') {
-                found.entry(name).or_insert_with(|| entry.path());
+                let path = entry.path();
+                let kept = found.entry(name).or_insert_with(|| path.clone());
+                if *kept != path && is_older(kept, &path) {
+                    *kept = path;
+                }
             }
         }
     }
     found.into_iter().collect()
+}
+
+/// Whether the mod in `folder` was made for an older MiAu than the one in `other`. A mod that
+/// cannot be read stays, so that the person is told what is wrong with it.
+fn is_older(folder: &Path, other: &Path) -> bool {
+    matches!((api_of(folder), api_of(other)), (Some(one), Some(two)) if one < two)
+}
+
+/// The API of the mod in `folder`, when its `mod.json` can be read.
+fn api_of(folder: &Path) -> Option<u32> {
+    let mut text = String::new();
+    File::open(folder.join(MANIFEST))
+        .ok()?
+        .take(MAX_MANIFEST_BYTES)
+        .read_to_string(&mut text)
+        .ok()?;
+    let id = folder.file_name()?.to_str()?;
+    ModManifest::parse(id, &text)
+        .ok()
+        .map(|manifest| manifest.api)
 }
 
 #[cfg(test)]
@@ -302,6 +329,34 @@ mod tests {
 
         assert!(install_within(&zip, &mods, 10).is_err());
         assert!(entries(&mods).is_empty());
+    }
+
+    #[test]
+    fn a_copy_made_for_an_older_app_loses_to_the_one_that_came_with_this_one() {
+        let (folder, own) = setup();
+        let bundled = folder.path().join("bundled");
+        let write = |base: &Path, id: &str, manifest: &str| {
+            fs::create_dir_all(base.join(id)).unwrap();
+            fs::write(base.join(id).join("mod.json"), manifest).unwrap();
+        };
+        for id in ["older", "same", "broken"] {
+            write(&bundled, id, r#"{"api":4,"name":"App"}"#);
+        }
+        write(&own, "older", r#"{"api":3,"name":"Old copy"}"#);
+        write(&own, "same", r#"{"api":4,"name":"Edited"}"#);
+        // Kept, so that the person is told what is wrong with it.
+        write(&own, "broken", "{");
+
+        let found = mod_folders(&[&own, &bundled]);
+
+        assert_eq!(
+            found,
+            [
+                ("broken".to_string(), own.join("broken")),
+                ("older".to_string(), bundled.join("older")),
+                ("same".to_string(), own.join("same")),
+            ]
+        );
     }
 
     #[test]
