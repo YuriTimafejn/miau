@@ -130,6 +130,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             menu::open_menu,
+            menu::set_size,
             studio::current_settings,
             studio::look_presets,
             studio::set_look,

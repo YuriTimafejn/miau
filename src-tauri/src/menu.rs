@@ -23,10 +23,13 @@ const LOGS: &str = "logs";
 /// A choice and the key of its text.
 type Entry = (Choice, &'static str);
 
+/// Shortcuts: the studio offers every size in between.
 const SIZES: &[Entry] = &[
-    (Choice::Size(Size::Small), "menu.small"),
-    (Choice::Size(Size::Medium), "menu.medium"),
-    (Choice::Size(Size::Large), "menu.large"),
+    (Choice::Size(Size::MINI), "menu.mini"),
+    (Choice::Size(Size::SMALL), "menu.small"),
+    (Choice::Size(Size::MEDIUM), "menu.medium"),
+    (Choice::Size(Size::LARGE), "menu.large"),
+    (Choice::Size(Size::HUGE), "menu.huge"),
 ];
 const OPACITIES: &[(Choice, &str)] = &[
     (Choice::Opacity(Opacity::Full), "100%"),
@@ -179,15 +182,25 @@ fn choose(app: &AppHandle, event: MenuEvent) {
     let Some(choice) = choice else {
         return;
     };
-    let settings = app
-        .state::<Store>()
-        .change(|settings| settings.apply(choice));
-    if let Err(error) = refresh(app, &settings, choice) {
-        log::error!("could not apply the menu choice: {error}");
+    take(app, choice);
+}
+
+/// Keeps a choice and shows what it changes.
+fn take(app: &AppHandle, choice: Choice) {
+    let store = app.state::<Store>();
+    let before = store.settings().size;
+    let settings = store.change(|settings| settings.apply(choice));
+    if let Err(error) = refresh(app, &settings, choice, before) {
+        log::error!("could not apply a choice: {error}");
     }
 }
 
-fn refresh(app: &AppHandle, settings: &Settings, choice: Choice) -> tauri::Result<()> {
+fn refresh(
+    app: &AppHandle,
+    settings: &Settings,
+    choice: Choice,
+    before: Size,
+) -> tauri::Result<()> {
     if matches!(choice, Choice::Language(_)) {
         replace(app)?;
         studio::retitle(app)?;
@@ -197,7 +210,17 @@ fn refresh(app: &AppHandle, settings: &Settings, choice: Choice) -> tauri::Resul
     let window = app
         .get_webview_window(window::CAT)
         .ok_or(tauri::Error::WindowNotFound)?;
-    window::apply(&window, settings)
+    if before == settings.size {
+        return window::apply(&window, settings);
+    }
+    window::keep_feet_in_place(&window, before)?;
+    window::apply(&window, &app.state::<Store>().settings())
+}
+
+/// The size from the bar of the studio. It is here because the menu marks its shortcut.
+#[tauri::command]
+pub(crate) fn set_size(app: AppHandle, percent: u16) {
+    take(&app, Choice::Size(Size::new(percent)));
 }
 
 /// Makes the menu again, in the language in use.

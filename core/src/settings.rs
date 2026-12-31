@@ -8,13 +8,48 @@ use crate::look::{Look, Pet, Preset};
 use crate::outfit::Outfit;
 use crate::text::Language;
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+/// The size of the pet, as a percentage of the art.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "SavedSize", into = "u16")]
+pub struct Size(u16);
+
+/// How a size is found in the file: a percentage, or the name that versions up to 0.1 wrote.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum SavedSize {
+    Percent(u16),
+    Name(SizeName),
+}
+
+#[derive(Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Size {
+enum SizeName {
     Small,
-    #[default]
     Medium,
     Large,
+}
+
+impl From<SavedSize> for Size {
+    fn from(saved: SavedSize) -> Self {
+        match saved {
+            SavedSize::Percent(percent) => Size::new(percent),
+            SavedSize::Name(SizeName::Small) => Size::SMALL,
+            SavedSize::Name(SizeName::Medium) => Size::MEDIUM,
+            SavedSize::Name(SizeName::Large) => Size::LARGE,
+        }
+    }
+}
+
+impl From<Size> for u16 {
+    fn from(size: Size) -> Self {
+        size.0
+    }
+}
+
+impl Default for Size {
+    fn default() -> Self {
+        Size::MEDIUM
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -111,13 +146,20 @@ impl Default for Settings {
 }
 
 impl Size {
+    pub const MINI: Size = Size(50);
+    pub const SMALL: Size = Size(75);
+    pub const MEDIUM: Size = Size(100);
+    pub const LARGE: Size = Size(150);
+    pub const HUGE: Size = Size(200);
+
+    /// Any percentage, brought into the range that is offered.
+    pub fn new(percent: u16) -> Self {
+        Size(percent.clamp(Size::MINI.0, Size::HUGE.0))
+    }
+
     /// Multiplier over the size of the art.
     pub fn scale(self) -> f64 {
-        match self {
-            Size::Small => 0.75,
-            Size::Medium => 1.0,
-            Size::Large => 1.5,
-        }
+        f64::from(self.0) / 100.0
     }
 }
 
@@ -194,6 +236,18 @@ impl Settings {
         }
     }
 
+    /// Where a window that changes size goes, so that the pet stays on the same spot: the
+    /// middle of its bottom edge does not move. Sizes are in screen pixels.
+    pub fn position_after_resize(&self, from: (u32, u32), to: (u32, u32)) -> Option<(i32, i32)> {
+        let (x, y) = self.position?;
+        let shift = |before: u32, after: u32| i64::from(before) - i64::from(after);
+        let moved = |start: i32, by: i64| i32::try_from(i64::from(start) + by).unwrap_or(start);
+        Some((
+            moved(x, shift(from.0, to.0) / 2),
+            moved(y, shift(from.1, to.1)),
+        ))
+    }
+
     /// The saved position, when enough of the window is still on some screen to grab it.
     pub fn reachable_position(&self, window: (u32, u32), screens: &[Area]) -> Option<(i32, i32)> {
         let position = self.position?;
@@ -233,7 +287,7 @@ mod tests {
     fn a_choice_becomes_the_selected_one() {
         let mut settings = Settings::default();
         let cases = [
-            (Choice::Size(Size::Large), Choice::Size(Size::Medium)),
+            (Choice::Size(Size::LARGE), Choice::Size(Size::MEDIUM)),
             (
                 Choice::Opacity(Opacity::Half),
                 Choice::Opacity(Opacity::Full),
@@ -273,7 +327,7 @@ mod tests {
     #[test]
     fn survives_a_save_and_load() {
         let mut settings = at_position((10, 20));
-        settings.apply(Choice::Size(Size::Small));
+        settings.apply(Choice::Size(Size::SMALL));
         settings.apply(Choice::ClickThrough);
         let text = settings.to_json().unwrap();
         assert_eq!(Settings::from_json(&text).unwrap(), settings);
@@ -291,7 +345,7 @@ mod tests {
     fn missing_fields_take_the_default() {
         let settings = Settings::from_json(r#"{"style":"pixel"}"#).unwrap();
         assert_eq!(settings.style, Style::Pixel);
-        assert_eq!(settings.size, Size::Medium);
+        assert_eq!(settings.size, Size::MEDIUM);
     }
 
     #[test]
@@ -334,6 +388,49 @@ mod tests {
         worn.insert(Slot::Neck, "bow".to_string());
         let text = settings.to_json().unwrap();
         assert_eq!(Settings::from_json(&text).unwrap().outfit, settings.outfit);
+    }
+
+    #[test]
+    fn a_size_stays_between_the_smallest_and_the_largest() {
+        assert_eq!(Size::new(5), Size::MINI);
+        assert_eq!(Size::new(999), Size::HUGE);
+        assert_eq!(Size::new(115).scale(), 1.15);
+    }
+
+    #[test]
+    fn a_size_saved_by_name_keeps_meaning_the_same() {
+        let cases = [
+            ("small", Size::SMALL),
+            ("medium", Size::MEDIUM),
+            ("large", Size::LARGE),
+        ];
+        for (name, size) in cases {
+            let text = format!(r#"{{"size":"{name}"}}"#);
+            assert_eq!(Settings::from_json(&text).unwrap().size, size, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_saved_size_out_of_range_is_brought_back() {
+        let settings = Settings::from_json(r#"{"size":9000}"#).unwrap();
+        assert_eq!(settings.size, Size::HUGE);
+    }
+
+    #[test]
+    fn a_resized_window_keeps_its_feet_in_place() {
+        let settings = at_position((1000, 800));
+        assert_eq!(
+            settings.position_after_resize((240, 200), (120, 100)),
+            Some((1060, 900))
+        );
+        assert_eq!(
+            settings.position_after_resize((240, 200), (480, 400)),
+            Some((880, 600))
+        );
+        assert_eq!(
+            Settings::default().position_after_resize((240, 200), (120, 100)),
+            None
+        );
     }
 
     #[test]

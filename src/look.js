@@ -74,8 +74,29 @@ function show(view) {
   paint(cat, view);
   dress(cat, view);
   wardrobe.show(view);
+  showSize(view.size);
   latest = view;
   refresh();
+}
+
+// While the bar is dragged, an older answer must not pull it back.
+let resizing = false;
+
+function showSize(percent) {
+  const bar = document.getElementById("size");
+  if (!resizing) bar.value = percent;
+  document.getElementById("size-value").textContent = `${bar.value}%`;
+}
+
+function watchSize() {
+  const bar = document.getElementById("size");
+  bar.setAttribute("aria-label", t("studio.size"));
+  bar.addEventListener("input", () => {
+    resizing = true;
+    showSize(bar.value);
+    send("set_size", { percent: Number(bar.value) });
+  });
+  bar.addEventListener("change", () => (resizing = false));
 }
 
 function send(command, values) {
@@ -280,6 +301,7 @@ async function start() {
   const first = await core.invoke("current_settings");
   await loadTexts(first.locale);
   translatePage();
+  watchSize();
   const presets = await core.invoke("look_presets");
   document.getElementById("pets").append(...PETS.map(petButton));
   document.getElementById("pets").after(breedControls());
