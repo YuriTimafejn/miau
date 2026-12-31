@@ -6,7 +6,7 @@ mod package;
 use std::time::Duration;
 
 use extism::{Manifest, Plugin, Wasm};
-use miau_core::{ModCommand, ModEvent, parse_commands};
+use miau_core::{Message, ModCommand, ModEvent, parse_commands};
 
 pub use package::{install, mod_folders};
 
@@ -25,15 +25,15 @@ pub struct LogicMod {
 
 impl LogicMod {
     /// `wasm` is the contents of `plugin.wasm`.
-    pub fn load(id: &str, wasm: Vec<u8>) -> Result<Self, String> {
+    pub fn load(id: &str, wasm: Vec<u8>) -> Result<Self, Message> {
         let manifest = Manifest::new([Wasm::data(wasm)])
             .with_timeout(TIME_LIMIT)
             .with_memory_max(MEMORY_PAGES);
         // WASI is needed by some languages. No folder or host is given to it.
         let plugin = Plugin::new(&manifest, [], true)
-            .map_err(|error| format!("plugin.wasm inválido: {error}"))?;
+            .map_err(|error| Message::new("error.wasm").arg(error))?;
         if !plugin.function_exists(ENTRY) {
-            return Err(format!("plugin.wasm sem a função {ENTRY}"));
+            return Err(Message::new("error.no_function").arg(ENTRY));
         }
         Ok(LogicMod {
             id: id.to_string(),
@@ -46,14 +46,15 @@ impl LogicMod {
     }
 
     /// After an error the mod must not be used again.
-    pub fn tell(&mut self, event: &ModEvent) -> Result<Vec<ModCommand>, String> {
-        let input = serde_json::to_string(event).map_err(|error| error.to_string())?;
+    pub fn tell(&mut self, event: &ModEvent) -> Result<Vec<ModCommand>, Message> {
+        let failed = |error: String| Message::new("error.mod_failed").arg(error);
+        let input = serde_json::to_string(event).map_err(|error| failed(error.to_string()))?;
         let reply: &str = self
             .plugin
             .call(ENTRY, input.as_str())
-            .map_err(|error| format!("o mod falhou: {error}"))?;
+            .map_err(|error| failed(error.to_string()))?;
         if reply.len() > MAX_REPLY_BYTES {
-            return Err("resposta grande demais".into());
+            return Err(Message::new("error.reply_too_big"));
         }
         parse_commands(&self.id, reply)
     }
@@ -65,7 +66,7 @@ mod tests {
 
     const EVENT: ModEvent = ModEvent::Petted;
 
-    fn load(wat: &str) -> Result<LogicMod, String> {
+    fn load(wat: &str) -> Result<LogicMod, Message> {
         LogicMod::load("test", wat.as_bytes().to_vec())
     }
 

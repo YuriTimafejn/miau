@@ -18,14 +18,16 @@ pub(crate) fn start(app: AppHandle, live: LiveCat) {
         #[cfg(target_os = "macos")]
         rdev::set_is_main_thread(false);
 
+        log::info!("starting to read the keyboard and the mouse");
         let listening = rdev::listen(move |event| react(&app, &live, event));
         if let Err(error) = listening {
-            eprintln!("miau: cannot read the keyboard: {error:?}");
+            log::error!("cannot read the keyboard: {error:?}");
         }
     });
 }
 
 fn react(app: &AppHandle, live: &LiveCat, event: Event) {
+    live.hear();
     let reactions: Vec<_> = {
         let (mut cat, now) = live.lock();
         match event.event_type {

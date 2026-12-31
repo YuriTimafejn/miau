@@ -1,6 +1,18 @@
 {
-  "api": 3,
-  "name": "Raças",
+  "api": 4,
+  "name": {
+    "pt": "Raças",
+    "en": "Breeds",
+    "es": "Razas",
+    "it": "Razze",
+    "fr": "Races"
+  },
   "author": "MiAu",
-  "description": "Cinco raças para o cachorro: Lulu da Pomerânia, Pinscher, Shiba, Labrador e Border Collie."
+  "description": {
+    "pt": "Cinco raças para o cachorro: Lulu da Pomerânia, Pinscher, Shiba, Labrador e Border Collie.",
+    "en": "Five dog breeds: Pomeranian, Pinscher, Shiba, Labrador and Border Collie.",
+    "es": "Cinco razas para el perro: Pomerania, Pinscher, Shiba, Labrador y Border Collie.",
+    "it": "Cinque razze per il cane: Volpino di Pomerania, Pinscher, Shiba, Labrador e Border Collie.",
+    "fr": "Cinq races pour le chien : Spitz nain, Pinscher, Shiba, Labrador et Border Collie."
+  }
 }

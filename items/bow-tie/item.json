@@ -1,5 +1,5 @@
 {
-  "name": "Gravata-borboleta",
+  "name": {"pt": "Gravata-borboleta", "en": "Bow tie", "es": "Pajarita", "it": "Papillon", "fr": "Nœud papillon"},
   "slot": "neck",
-  "colors": [{ "key": "main", "label": "Laço", "default": "#3f6fb5" }]
+  "colors": [{ "key": "main", "label": {"pt": "Laço", "en": "Bow", "es": "Lazo", "it": "Fiocco", "fr": "Nœud"}, "default": "#3f6fb5" }]
 }

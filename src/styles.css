@@ -51,3 +51,17 @@ body {
   overflow-wrap: anywhere;
   pointer-events: none;
 }
+
+/* A small pet leaves little room: the balloon takes the whole width. */
+@media (max-width: 170px) {
+  #balloon {
+    top: 0;
+    right: 0;
+    max-width: calc(100% - 8px);
+    padding: 1px 3px;
+    border-width: 1px;
+    border-radius: 6px;
+    font-size: 10px;
+    line-height: 1.15;
+  }
+}

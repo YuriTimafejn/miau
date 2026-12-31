@@ -1,6 +1,18 @@
 {
-  "api": 1,
-  "name": "Contador de teclas",
+  "api": 4,
+  "name": {
+    "pt": "Contador de teclas",
+    "en": "Key counter",
+    "es": "Contador de teclas",
+    "it": "Contatore di tasti",
+    "fr": "Compteur de touches"
+  },
   "author": "MiAu",
-  "description": "Exemplo em JavaScript: a cada 100 teclas, o gato comemora. A conta recomeça quando o app fecha."
+  "description": {
+    "pt": "Exemplo em JavaScript: a cada 100 teclas, o gato comemora. A conta recomeça quando o app fecha.",
+    "en": "JavaScript example: every 100 keys, the pet celebrates. The count starts again when the app closes.",
+    "es": "Ejemplo en JavaScript: cada 100 teclas, la mascota lo celebra. La cuenta vuelve a empezar al cerrar la app.",
+    "it": "Esempio in JavaScript: ogni 100 tasti l'animale festeggia. Il conteggio riparte alla chiusura dell'app.",
+    "fr": "Exemple en JavaScript : toutes les 100 touches, l'animal fête ça. Le compte repart à la fermeture de l'application."
+  }
 }

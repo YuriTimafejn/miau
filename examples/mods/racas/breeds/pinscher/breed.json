@@ -2,7 +2,7 @@
   "name": "Pinscher",
   "coats": [
     {
-      "name": "Preto e caramelo",
+      "name": {"pt": "Preto e caramelo", "en": "Black and tan", "es": "Negro y fuego", "it": "Nero focato", "fr": "Noir et feu"},
       "ears": "#36323d",
       "body": "#36323d",
       "tail_tip": "#36323d",
@@ -11,7 +11,7 @@
       "eyes": "#b07a34"
     },
     {
-      "name": "Caramelo",
+      "name": {"pt": "Caramelo", "en": "Caramel", "es": "Caramelo", "it": "Caramello", "fr": "Caramel"},
       "ears": "#b0602f",
       "body": "#b0602f",
       "tail_tip": "#b0602f",
@@ -20,7 +20,7 @@
       "eyes": "#3b261c"
     },
     {
-      "name": "Chocolate",
+      "name": {"pt": "Chocolate", "en": "Chocolate", "es": "Chocolate", "it": "Cioccolato", "fr": "Chocolat"},
       "ears": "#6b3f2b",
       "body": "#6b3f2b",
       "tail_tip": "#6b3f2b",

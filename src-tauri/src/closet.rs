@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::{fs, io};
 
-use miau_core::{BREED_PARTS, BUILT_IN_ITEMS, Breed, Item, ItemError, ItemFiles, Wardrobe};
+use miau_core::{BREED_PARTS, BUILT_IN_ITEMS, Breed, Item, ItemFiles, Message, Wardrobe};
 
 use crate::mods::{self, ModFolders};
 
@@ -18,7 +18,7 @@ pub(crate) struct Loaded {
     /// By id. Only mods bring breeds.
     pub(crate) breeds: BTreeMap<String, Breed>,
     /// Folders that could not be used, each with the reason.
-    pub(crate) rejected: Vec<String>,
+    pub(crate) rejected: Vec<Message>,
 }
 
 pub(crate) struct Closet {
@@ -33,7 +33,7 @@ impl Closet {
         // Made now, so that people can find where to put their items and mods.
         for made in [&folder, &mods.own] {
             if let Err(error) = fs::create_dir_all(made) {
-                eprintln!("miau: could not create {}: {error}", made.display());
+                log::error!("could not create {}: {error}", made.display());
             }
         }
         let loaded = Mutex::new(load(&folder, &mods, enabled));
@@ -104,22 +104,20 @@ impl Loaded {
                     let breed = breed.owned_by(owner);
                     self.breeds.insert(breed.id.clone(), breed);
                 }
-                Err(error) => self.rejected.push(format!("{owner}/{name}: {error}")),
+                Err(error) => self.rejected.push(error.within(format!("{owner}/{name}"))),
             }
         }
     }
 
-    fn take(&mut self, id: &str, item: Result<Item, ItemError>) {
+    fn take(&mut self, id: &str, item: Result<Item, Message>) {
         if let Err(error) = item.and_then(|item| self.wardrobe.add(item)) {
-            self.rejected.push(format!("{id}: {error}"));
+            self.rejected.push(error.within(id));
         }
     }
 }
 
-fn read_item(id: &str, folder: &Path) -> Result<Item, ItemError> {
-    let required = |name: &str| {
-        read(&folder.join(name))?.ok_or_else(|| ItemError(format!("falta o arquivo {name}")))
-    };
+fn read_item(id: &str, folder: &Path) -> Result<Item, Message> {
+    let required = |name: &str| read(&folder.join(name))?.ok_or_else(|| missing(name));
     let manifest = required("item.json")?;
     let awake = required("awake.svg")?;
     let sleeping = read(&folder.join("sleeping.svg"))?;
@@ -131,9 +129,8 @@ fn read_item(id: &str, folder: &Path) -> Result<Item, ItemError> {
     Item::parse(id, files)
 }
 
-fn read_breed(id: &str, folder: &Path) -> Result<Breed, ItemError> {
-    let manifest = read(&folder.join("breed.json"))?
-        .ok_or_else(|| ItemError("falta o arquivo breed.json".into()))?;
+fn read_breed(id: &str, folder: &Path) -> Result<Breed, Message> {
+    let manifest = read(&folder.join("breed.json"))?.ok_or_else(|| missing("breed.json"))?;
     let mut drawings = BTreeMap::new();
     for part in BREED_PARTS {
         if let Some(drawing) = read(&folder.join(format!("{part}.svg")))? {
@@ -148,7 +145,7 @@ pub(crate) fn subfolders(folder: &Path) -> Vec<(String, PathBuf)> {
     let entries = match fs::read_dir(folder) {
         Ok(entries) => entries,
         Err(error) => {
-            eprintln!("miau: could not read {}: {error}", folder.display());
+            log::error!("could not read {}: {error}", folder.display());
             return Vec::new();
         }
     };
@@ -167,24 +164,27 @@ pub(crate) fn subfolders(folder: &Path) -> Vec<(String, PathBuf)> {
 }
 
 /// A file that people provide, no larger than `limit`. `None` when it does not exist.
-pub(crate) fn read_capped(file: &Path, limit: u64) -> Result<Option<Vec<u8>>, String> {
-    let failed = |error: io::Error| format!("{}: {error}", file.display());
+pub(crate) fn read_capped(file: &Path, limit: u64) -> Result<Option<Vec<u8>>, Message> {
+    let failed = |error: io::Error| Message::new("error.read").arg(file.display()).arg(error);
     let size = match fs::metadata(file) {
         Ok(metadata) => metadata.len(),
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(failed(error)),
     };
     if size > limit {
-        return Err(format!("{} é grande demais", file.display()));
+        return Err(Message::new("error.file_too_big").arg(file.display()));
     }
     fs::read(file).map(Some).map_err(failed)
 }
 
 /// `None` when the file does not exist.
-fn read(file: &Path) -> Result<Option<String>, ItemError> {
-    read_capped(file, MAX_FILE_BYTES)
-        .map_err(ItemError)?
+fn read(file: &Path) -> Result<Option<String>, Message> {
+    read_capped(file, MAX_FILE_BYTES)?
         .map(String::from_utf8)
         .transpose()
-        .map_err(|_| ItemError(format!("{} não é texto", file.display())))
+        .map_err(|_| Message::new("error.not_text").arg(file.display()))
+}
+
+pub(crate) fn missing(file: &str) -> Message {
+    Message::new("error.missing_file").arg(file)
 }

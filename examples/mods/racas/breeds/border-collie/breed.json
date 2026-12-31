@@ -2,7 +2,7 @@
   "name": "Border Collie",
   "coats": [
     {
-      "name": "Preto e branco",
+      "name": {"pt": "Preto e branco", "en": "Black and white", "es": "Blanco y negro", "it": "Bianco e nero", "fr": "Noir et blanc"},
       "ears": "#36323d",
       "body": "#36323d",
       "tail_tip": "#ffffff",
@@ -11,7 +11,7 @@
       "eyes": "#b07a34"
     },
     {
-      "name": "Chocolate e branco",
+      "name": {"pt": "Chocolate e branco", "en": "Chocolate and white", "es": "Chocolate y blanco", "it": "Cioccolato e bianco", "fr": "Chocolat et blanc"},
       "ears": "#7a4a32",
       "body": "#7a4a32",
       "tail_tip": "#ffffff",
@@ -20,7 +20,7 @@
       "eyes": "#3b261c"
     },
     {
-      "name": "Cinza e branco",
+      "name": {"pt": "Cinza e branco", "en": "Grey and white", "es": "Gris y blanco", "it": "Grigio e bianco", "fr": "Gris et blanc"},
       "ears": "#8b92a3",
       "body": "#8b92a3",
       "tail_tip": "#ffffff",

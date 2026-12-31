@@ -1,8 +1,8 @@
 {
-  "name": "Mouse gamer",
+  "name": {"pt": "Mouse gamer", "en": "Gaming mouse", "es": "Ratón gamer", "it": "Mouse da gaming", "fr": "Souris gamer"},
   "slot": "mouse",
   "colors": [
-    { "key": "body", "label": "Corpo", "default": "#35323d" },
-    { "key": "light", "label": "Luz", "default": "#5ee6c4" }
+    { "key": "body", "label": {"pt": "Corpo", "en": "Body", "es": "Cuerpo", "it": "Corpo", "fr": "Corps"}, "default": "#35323d" },
+    { "key": "light", "label": {"pt": "Luz", "en": "Light", "es": "Luz", "it": "Luce", "fr": "Lumière"}, "default": "#5ee6c4" }
   ]
 }

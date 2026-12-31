@@ -1,6 +1,6 @@
 //! The cat's window: size, place and whether clicks go through it.
 
-use miau_core::{Area, Settings};
+use miau_core::{Area, Settings, Size};
 use tauri::{
     App, Emitter, LogicalSize, Manager, PhysicalPosition, PhysicalSize, WebviewWindow, Window,
     WindowEvent,
@@ -22,7 +22,7 @@ pub(crate) fn open(app: &App, live: &LiveCat) -> tauri::Result<()> {
         return Err(tauri::Error::WindowNotFound);
     };
     let settings = app.state::<Store>().settings();
-    let size = size_of(&settings);
+    let size = size_of(settings.size);
     // The window starts hidden: on some Linux window managers, a visible window keeps the
     // height of the title bar that it never shows.
     resize(&window, size)?;
@@ -54,9 +54,25 @@ fn place(window: &WebviewWindow, settings: &Settings) -> tauri::Result<()> {
     }
 }
 
-/// Applies a change made in the menu.
+/// Moves the window before it changes from `before` to the size in the settings.
+pub(crate) fn keep_feet_in_place(window: &WebviewWindow, before: Size) -> tauri::Result<()> {
+    let store = window.state::<Store>();
+    let factor = window.scale_factor()?;
+    let pixels = |size: Size| {
+        let physical: PhysicalSize<u32> = size_of(size).to_physical(factor);
+        (physical.width, physical.height)
+    };
+    let after = store.settings().size;
+    store.change(|settings| {
+        let moved = settings.position_after_resize(pixels(before), pixels(after));
+        settings.position = moved;
+    });
+    Ok(())
+}
+
+/// Applies a change made in the menu or in the studio.
 pub(crate) fn apply(window: &WebviewWindow, settings: &Settings) -> tauri::Result<()> {
-    resize(window, size_of(settings))?;
+    resize(window, size_of(settings.size))?;
     if settings.visible {
         window.show()?;
         // Window managers may move a window each time they show it.
@@ -84,12 +100,12 @@ pub(crate) fn follow(window: &Window, event: &WindowEvent, live: &LiveCat) {
         _ => return,
     }
     if let Err(error) = watch_from(live, window) {
-        eprintln!("miau: could not measure the window: {error}");
+        log::error!("could not measure the window: {error}");
     }
 }
 
-fn size_of(settings: &Settings) -> LogicalSize<f64> {
-    let scale = settings.size.scale();
+fn size_of(size: Size) -> LogicalSize<f64> {
+    let scale = size.scale();
     LogicalSize::new(ART_SIZE.0 * scale, ART_SIZE.1 * scale)
 }
 

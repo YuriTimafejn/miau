@@ -69,6 +69,15 @@ input[type="color"] {
   padding: 0;
 }
 
+#size {
+  flex: 1;
+}
+
+#size-value {
+  min-width: 4ch;
+  text-align: right;
+}
+
 .slot {
   margin-bottom: 6px;
 }

@@ -6,13 +6,14 @@ use std::fs::{self, File};
 use std::io::{self, Read};
 use std::path::{Component, Path, PathBuf};
 
-use miau_core::ModManifest;
+use miau_core::{Message, ModManifest};
 use zip::ZipArchive;
 
 const MANIFEST: &str = "mod.json";
 /// Room for a few mods that carry an interpreter, and far less than what fills a disk.
 const MAX_UNPACKED_BYTES: u64 = 128 * 1024 * 1024;
 const MAX_ENTRIES: usize = 2000;
+const MAX_MANIFEST_BYTES: u64 = 64 * 1024;
 /// `mod.json` itself, inside the folder of the mod, inside a folder that wraps the package.
 const MAX_MANIFEST_DEPTH: usize = 3;
 
@@ -20,17 +21,16 @@ type Archive = ZipArchive<File>;
 
 /// Installs every mod in `archive` into `mods`, and says which. A mod is a folder with `mod.json`.
 /// Either all of them are installed or none.
-pub fn install(archive: &Path, mods: &Path) -> Result<Vec<String>, String> {
+pub fn install(archive: &Path, mods: &Path) -> Result<Vec<String>, Message> {
     install_within(archive, mods, MAX_UNPACKED_BYTES)
 }
 
-fn install_within(archive: &Path, mods: &Path, limit: u64) -> Result<Vec<String>, String> {
+fn install_within(archive: &Path, mods: &Path, limit: u64) -> Result<Vec<String>, Message> {
     let mut zip = File::open(archive)
-        .map_err(|error| error.to_string())
-        .and_then(|file| ZipArchive::new(file).map_err(|error| error.to_string()))
-        .map_err(|error| format!("não é um arquivo .zip: {error}"))?;
+        .map_err(broken)
+        .and_then(|file| ZipArchive::new(file).map_err(broken))?;
     if zip.len() > MAX_ENTRIES {
-        return Err("o pacote tem arquivos demais".into());
+        return Err(Message::new("error.too_many_files"));
     }
     let files = paths(&mut zip)?;
     let found = roots(&mut zip, &files, &stem(archive))?;
@@ -45,20 +45,20 @@ fn install_within(archive: &Path, mods: &Path, limit: u64) -> Result<Vec<String>
 }
 
 /// The path of each file entry, by index. Refuses a path that could leave its folder.
-fn paths(zip: &mut Archive) -> Result<Vec<(usize, PathBuf)>, String> {
+fn paths(zip: &mut Archive) -> Result<Vec<(usize, PathBuf)>, Message> {
     let mut found = Vec::new();
     for index in 0..zip.len() {
-        let entry = zip.by_index(index).map_err(|error| error.to_string())?;
+        let entry = zip.by_index(index).map_err(broken)?;
         if entry.is_dir() || entry.is_symlink() {
             continue;
         }
-        let name = entry.name().map_err(|error| error.to_string())?;
+        let name = entry.name().map_err(broken)?;
         let path = PathBuf::from(name.as_ref());
         if !path
             .components()
             .all(|part| matches!(part, Component::Normal(_)))
         {
-            return Err(format!("caminho não permitido no pacote: {name}"));
+            return Err(Message::new("error.path").arg(name));
         }
         // Compressing a folder on macOS adds a second copy of the names here.
         if !path.starts_with("__MACOSX") {
@@ -73,7 +73,7 @@ fn roots(
     zip: &mut Archive,
     files: &[(usize, PathBuf)],
     stem: &str,
-) -> Result<BTreeMap<String, PathBuf>, String> {
+) -> Result<BTreeMap<String, PathBuf>, Message> {
     let mut found = BTreeMap::new();
     let manifests = files.iter().filter(|(_, path)| {
         path.ends_with(MANIFEST) && path.components().count() <= MAX_MANIFEST_DEPTH
@@ -86,17 +86,17 @@ fn roots(
         };
         let mut text = String::new();
         zip.by_index(*index)
-            .map_err(|error| error.to_string())?
+            .map_err(broken)?
             .take(64 * 1024)
             .read_to_string(&mut text)
-            .map_err(|error| format!("{id}: {error}"))?;
-        ModManifest::parse(&id, &text).map_err(|error| format!("{id}: {error}"))?;
+            .map_err(|error| Message::invalid_file(MANIFEST, error).within(&id))?;
+        ModManifest::parse(&id, &text).map_err(|error| error.within(&id))?;
         if found.insert(id.clone(), root).is_some() {
-            return Err(format!("{id}: o pacote tem duas vezes o mesmo mod"));
+            return Err(Message::new("error.mod_twice").within(id));
         }
     }
     if found.is_empty() {
-        return Err("o pacote não tem nenhum mod (falta o arquivo mod.json)".into());
+        return Err(Message::new("error.no_mod"));
     }
     Ok(found)
 }
@@ -107,8 +107,8 @@ fn unpack(
     roots: &BTreeMap<String, PathBuf>,
     staging: &Path,
     limit: u64,
-) -> Result<(), String> {
-    let failed = |error: io::Error| format!("não foi possível gravar o mod: {error}");
+) -> Result<(), Message> {
+    let failed = |error: io::Error| Message::new("error.write_mod").arg(error);
     let mut left = limit;
     for (index, path) in files {
         let Some((id, inside)) = roots
@@ -119,13 +119,13 @@ fn unpack(
         };
         let target = staging.join(id).join(inside);
         fs::create_dir_all(target.parent().unwrap_or(staging)).map_err(failed)?;
-        let entry = zip.by_index(*index).map_err(|error| error.to_string())?;
+        let entry = zip.by_index(*index).map_err(broken)?;
         // The sizes written in the file are not trusted: what comes out is counted.
         let mut output = File::create(&target).map_err(failed)?;
         let written = io::copy(&mut entry.take(left + 1), &mut output).map_err(failed)?;
         left = left
             .checked_sub(written)
-            .ok_or("o pacote é grande demais")?;
+            .ok_or_else(|| Message::new("error.package_too_big"))?;
     }
     Ok(())
 }
@@ -134,17 +134,22 @@ fn move_into<'a>(
     staging: &Path,
     mods: &Path,
     ids: impl Iterator<Item = &'a String>,
-) -> Result<(), String> {
+) -> Result<(), Message> {
     for id in ids {
         let target = mods.join(id);
         if target.exists() {
             fs::remove_dir_all(&target)
-                .map_err(|error| format!("{id}: não foi possível trocar o mod: {error}"))?;
+                .map_err(|error| Message::new("error.replace_mod").arg(error).within(id))?;
         }
         fs::rename(staging.join(id), target)
-            .map_err(|error| format!("{id}: não foi possível instalar: {error}"))?;
+            .map_err(|error| Message::new("error.install_mod").arg(error).within(id))?;
     }
     Ok(())
+}
+
+/// The file is damaged: the reason is the one of the library.
+fn broken(error: impl ToString) -> Message {
+    Message::new("error.not_zip").arg(error)
 }
 
 fn stem(file: &Path) -> String {
@@ -153,7 +158,9 @@ fn stem(file: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// The mod folders in each of `folders`, by name. An earlier folder wins over a later one.
+/// The mod folders in each of `folders`, by name. An earlier folder wins over a later one,
+/// unless its mod was made for an older MiAu than the later one: a copy of an example that was
+/// added before must not hide the newer one that comes with the app.
 pub fn mod_folders(folders: &[&Path]) -> Vec<(String, PathBuf)> {
     let mut found = BTreeMap::new();
     for folder in folders {
@@ -164,11 +171,35 @@ pub fn mod_folders(folders: &[&Path]) -> Vec<(String, PathBuf)> {
         for entry in entries.filter_map(Result::ok) {
             let name = entry.file_name().to_string_lossy().into_owned();
             if entry.path().is_dir() && !name.starts_with('.') {
-                found.entry(name).or_insert_with(|| entry.path());
+                let path = entry.path();
+                let kept = found.entry(name).or_insert_with(|| path.clone());
+                if *kept != path && is_older(kept, &path) {
+                    *kept = path;
+                }
             }
         }
     }
     found.into_iter().collect()
+}
+
+/// Whether the mod in `folder` was made for an older MiAu than the one in `other`. A mod that
+/// cannot be read stays, so that the person is told what is wrong with it.
+fn is_older(folder: &Path, other: &Path) -> bool {
+    matches!((api_of(folder), api_of(other)), (Some(one), Some(two)) if one < two)
+}
+
+/// The API of the mod in `folder`, when its `mod.json` can be read.
+fn api_of(folder: &Path) -> Option<u32> {
+    let mut text = String::new();
+    File::open(folder.join(MANIFEST))
+        .ok()?
+        .take(MAX_MANIFEST_BYTES)
+        .read_to_string(&mut text)
+        .ok()?;
+    let id = folder.file_name()?.to_str()?;
+    ModManifest::parse(id, &text)
+        .ok()
+        .map(|manifest| manifest.api)
 }
 
 #[cfg(test)]
@@ -256,7 +287,7 @@ mod tests {
         let (folder, mods) = setup();
         let zip = package(&folder, "nada.zip", &[("leia-me.txt", "oi")]);
 
-        assert!(install(&zip, &mods).unwrap_err().contains("mod.json"));
+        assert_eq!(install(&zip, &mods).unwrap_err().key(), "error.no_mod");
     }
 
     #[test]
@@ -298,6 +329,34 @@ mod tests {
 
         assert!(install_within(&zip, &mods, 10).is_err());
         assert!(entries(&mods).is_empty());
+    }
+
+    #[test]
+    fn a_copy_made_for_an_older_app_loses_to_the_one_that_came_with_this_one() {
+        let (folder, own) = setup();
+        let bundled = folder.path().join("bundled");
+        let write = |base: &Path, id: &str, manifest: &str| {
+            fs::create_dir_all(base.join(id)).unwrap();
+            fs::write(base.join(id).join("mod.json"), manifest).unwrap();
+        };
+        for id in ["older", "same", "broken"] {
+            write(&bundled, id, r#"{"api":4,"name":"App"}"#);
+        }
+        write(&own, "older", r#"{"api":3,"name":"Old copy"}"#);
+        write(&own, "same", r#"{"api":4,"name":"Edited"}"#);
+        // Kept, so that the person is told what is wrong with it.
+        write(&own, "broken", "{");
+
+        let found = mod_folders(&[&own, &bundled]);
+
+        assert_eq!(
+            found,
+            [
+                ("broken".to_string(), own.join("broken")),
+                ("older".to_string(), bundled.join("older")),
+                ("same".to_string(), own.join("same")),
+            ]
+        );
     }
 
     #[test]

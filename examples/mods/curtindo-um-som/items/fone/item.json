@@ -1,8 +1,8 @@
 {
-  "name": "Fones de ouvido",
+  "name": {"pt": "Fones de ouvido", "en": "Headphones", "es": "Auriculares", "it": "Cuffie", "fr": "Casque"},
   "slot": "head",
   "colors": [
-    { "key": "main", "label": "Conchas", "default": "#4f8fd9" },
-    { "key": "band", "label": "Arco", "default": "#4f8fd9" }
+    { "key": "main", "label": {"pt": "Conchas", "en": "Cups", "es": "Copas", "it": "Padiglioni", "fr": "Coques"}, "default": "#4f8fd9" },
+    { "key": "band", "label": {"pt": "Arco", "en": "Band", "es": "Diadema", "it": "Archetto", "fr": "Arceau"}, "default": "#4f8fd9" }
   ]
 }

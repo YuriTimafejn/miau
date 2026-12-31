@@ -6,13 +6,15 @@ use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
 
-use miau_core::{Lent, ModCommand, ModEvent, ModManifest, Reaction, Settings, Slot};
+use miau_core::{
+    Lent, LocalText, Message, ModCommand, ModEvent, ModManifest, Reaction, Settings, Slot,
+};
 use miau_host::{LogicMod, mod_folders};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
-use crate::closet::{Closet, read_capped};
+use crate::closet::{Closet, missing, read_capped};
 use crate::store::Store;
 use crate::{LiveCat, emit_reaction, studio, window};
 
@@ -35,7 +37,7 @@ struct Live {
     /// Items that mods put on, over the choice of the person.
     lent: Lent,
     /// Why a mod was turned off.
-    problems: BTreeMap<String, String>,
+    problems: BTreeMap<String, Message>,
 }
 
 /// Where mods are: the ones that people add, and the examples that come inside the app.
@@ -59,12 +61,12 @@ pub(crate) struct Installed {
 
 /// The mods of both folders, and why some of them could not be read. A mod that the person
 /// added wins over an example of the same name.
-pub(crate) fn installed(folders: &ModFolders) -> (Vec<Installed>, Vec<String>) {
+pub(crate) fn installed(folders: &ModFolders) -> (Vec<Installed>, Vec<Message>) {
     let mut found = Vec::new();
     let mut rejected = Vec::new();
     for (id, path) in mod_folders(&[&folders.own, &folders.bundled]) {
         let manifest = read_capped(&path.join("mod.json"), MAX_MANIFEST_BYTES)
-            .and_then(|read| read.ok_or_else(|| "falta o arquivo mod.json".to_string()))
+            .and_then(|read| read.ok_or_else(|| missing("mod.json")))
             .and_then(|bytes| ModManifest::parse(&id, &String::from_utf8_lossy(&bytes)));
         match manifest {
             Ok(manifest) => found.push(Installed {
@@ -72,7 +74,7 @@ pub(crate) fn installed(folders: &ModFolders) -> (Vec<Installed>, Vec<String>) {
                 folder: path,
                 manifest,
             }),
-            Err(error) => rejected.push(format!("{id}: {error}")),
+            Err(error) => rejected.push(error.within(id)),
         }
     }
     (found, rejected)
@@ -100,7 +102,7 @@ impl Mods {
     fn run_only(&self, enabled: BTreeSet<String>) {
         self.lock().lent.keep_only(&enabled);
         if self.orders.send(Order::Run(enabled)).is_err() {
-            eprintln!("miau: the mods stopped running");
+            log::error!("the mods stopped running");
         }
     }
 }
@@ -166,14 +168,14 @@ fn hand(app: &AppHandle, one: &mut LogicMod, event: &ModEvent) -> bool {
 }
 
 /// `None` for a mod that only brings items.
-fn load(folder: &Path, id: &str) -> Result<Option<LogicMod>, String> {
+fn load(folder: &Path, id: &str) -> Result<Option<LogicMod>, Message> {
     read_capped(&folder.join(LOGIC), MAX_LOGIC_BYTES)?
         .map(|wasm| LogicMod::load(id, wasm))
         .transpose()
 }
 
 /// Runs a reply, and redraws once at most. An error here is the fault of the mod.
-fn obey_all(app: &AppHandle, id: &str, commands: Vec<ModCommand>) -> Result<(), String> {
+fn obey_all(app: &AppHandle, id: &str, commands: Vec<ModCommand>) -> Result<(), Message> {
     let mut changed = false;
     for command in commands {
         changed |= obey(app, id, command)?;
@@ -182,16 +184,22 @@ fn obey_all(app: &AppHandle, id: &str, commands: Vec<ModCommand>) -> Result<(), 
         // A window that cannot be drawn is not the fault of the mod: only log it.
         let settings = app.state::<Store>().settings();
         if let Err(error) = studio::publish(app, settings) {
-            eprintln!("miau: could not redraw after a mod: {error}");
+            log::error!("could not redraw after a mod: {error}");
         }
     }
     Ok(())
 }
 
 /// True when the windows must be redrawn: the clothes of the cat or its dancing changed.
-fn obey(app: &AppHandle, id: &str, command: ModCommand) -> Result<bool, String> {
+fn obey(app: &AppHandle, id: &str, command: ModCommand) -> Result<bool, Message> {
     match command {
-        ModCommand::Say { .. } | ModCommand::Hearts => show(app, command),
+        ModCommand::Hearts => show(app, command),
+        // The window gets the text of the language in use.
+        ModCommand::Say { text } => {
+            let language = app.state::<Store>().language();
+            let text = LocalText::from(text.get(language));
+            show(app, ModCommand::Say { text });
+        }
         ModCommand::Wear { item } => {
             let slot: Slot = app
                 .state::<Closet>()
@@ -199,7 +207,7 @@ fn obey(app: &AppHandle, id: &str, command: ModCommand) -> Result<bool, String> 
                 .wardrobe
                 .get(&item)
                 .map(|found| found.slot)
-                .ok_or_else(|| format!("item que o mod não tem: {item}"))?;
+                .ok_or_else(|| Message::new("error.mod_item").arg(&item))?;
             return Ok(app.state::<Mods>().lock().lent.wear(slot, item));
         }
         ModCommand::TakeOff { item } => {
@@ -229,13 +237,13 @@ fn obey(app: &AppHandle, id: &str, command: ModCommand) -> Result<bool, String> 
 /// Only `say` and `hearts` reach the window.
 fn show(app: &AppHandle, command: ModCommand) {
     if let Err(error) = app.emit_to(window::CAT, "mod", command) {
-        eprintln!("miau: could not send the mod request to the window: {error}");
+        log::error!("could not send the mod request to the window: {error}");
     }
 }
 
 /// A mod that failed stays off, with the reason shown in the studio.
-fn turn_off(app: &AppHandle, id: &str, error: String) {
-    eprintln!("miau: mod {id} turned off: {error}");
+fn turn_off(app: &AppHandle, id: &str, error: Message) {
+    log::warn!("mod {id} turned off: {error}");
     let mut was_on = false;
     let settings = app
         .state::<Store>()
@@ -254,7 +262,7 @@ fn turn_off(app: &AppHandle, id: &str, error: String) {
     // The studio lists the mods once: ask it to read them again.
     let told = app.emit("mods", ()).map_err(|error| error.to_string());
     if let Err(error) = told.and_then(|()| studio::publish(app, settings)) {
-        eprintln!("miau: could not redraw after turning a mod off: {error}");
+        log::error!("could not redraw after turning a mod off: {error}");
     }
 }
 
@@ -279,19 +287,26 @@ pub(crate) struct ModList {
 pub(crate) fn list_mods(mods: State<'_, Mods>, store: State<'_, Store>) -> ModList {
     let (found, rejected) = installed(&mods.folders);
     let enabled = store.settings().mods;
+    let language = store.language();
     let live = mods.lock();
     let cards = found
         .into_iter()
         .map(|found| Card {
             enabled: enabled.contains(&found.id),
-            problem: live.problems.get(&found.id).cloned(),
+            problem: live
+                .problems
+                .get(&found.id)
+                .map(|problem| problem.in_language(language)),
             manifest: found.manifest,
             id: found.id,
         })
         .collect();
     ModList {
         mods: cards,
-        rejected,
+        rejected: rejected
+            .iter()
+            .map(|reason| reason.in_language(language))
+            .collect(),
         folder: mods.folders.own.display().to_string(),
     }
 }
@@ -305,7 +320,8 @@ pub(crate) fn set_mod(app: AppHandle, id: String, enabled: bool) -> Result<(), S
             .iter()
             .any(|found| found.id == id)
     {
-        return Err(format!("mod não encontrado: {id}"));
+        let missing = Message::new("error.mod_not_found").arg(id);
+        return Err(app.state::<Store>().say(&missing));
     }
     mods.lock().problems.remove(&id);
     let settings = app.state::<Store>().change(|settings| {
@@ -340,7 +356,8 @@ pub(crate) fn install_mod(app: AppHandle) -> Result<Option<Vec<String>>, String>
     };
     let file = picked.into_path().map_err(|error| error.to_string())?;
     let mods = app.state::<Mods>();
-    let added = miau_host::install(&file, &mods.folders.own)?;
+    let added = miau_host::install(&file, &mods.folders.own)
+        .map_err(|error| app.state::<Store>().say(&error))?;
     // New code runs only after the person switches it on again.
     let settings = app
         .state::<Store>()

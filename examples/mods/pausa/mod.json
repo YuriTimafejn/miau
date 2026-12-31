@@ -1,6 +1,18 @@
 {
-  "api": 1,
-  "name": "Lembrete de pausa",
+  "api": 4,
+  "name": {
+    "pt": "Lembrete de pausa",
+    "en": "Break reminder",
+    "es": "Recordatorio de pausa",
+    "it": "Promemoria pausa",
+    "fr": "Rappel de pause"
+  },
   "author": "MiAu",
-  "description": "Exemplo em Python: depois de 50 minutos com o gato acordado, ele lembra você de parar um pouco."
+  "description": {
+    "pt": "Exemplo em Python: depois de 50 minutos com o gato acordado, ele lembra você de parar um pouco.",
+    "en": "Python example: after 50 minutes with the pet awake, it reminds you to take a break.",
+    "es": "Ejemplo en Python: tras 50 minutos con la mascota despierta, te recuerda que descanses.",
+    "it": "Esempio in Python: dopo 50 minuti con l'animale sveglio, ti ricorda di fare una pausa.",
+    "fr": "Exemple en Python : après 50 minutes avec l'animal éveillé, il vous rappelle de faire une pause."
+  }
 }

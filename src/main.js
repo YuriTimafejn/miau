@@ -1,4 +1,5 @@
 import { dress, loadCat, paint } from "./art.js";
+import { currentLanguage, loadTexts, t } from "./i18n.js";
 import { createPetting } from "./petting.js";
 import { drawPixelated } from "./pixel.js";
 
@@ -23,6 +24,8 @@ let breathing;
 let beating;
 let drawing = false;
 let outdated = false;
+// The key of a warning of the app. It stays until the app takes it away.
+let notice = null;
 
 // Several changes in the same instant make one frame. A hidden cat draws nothing.
 function render(cat) {
@@ -90,10 +93,36 @@ function pet(cat, event) {
 // Requests of a mod. The text is shown as text, never as markup.
 function obey(cat, { kind, text }) {
   if (kind === "hearts") return press(cat, "loved", HEARTS_MILLISECONDS);
-  balloon.textContent = text;
-  balloon.hidden = false;
+  showBalloon(text);
+  releaseTimers.balloon = setTimeout(showNotice, BALLOON_MILLISECONDS);
+}
+
+// No text hides the balloon.
+function showBalloon(text) {
   clearTimeout(releaseTimers.balloon);
-  releaseTimers.balloon = setTimeout(() => (balloon.hidden = true), BALLOON_MILLISECONDS);
+  balloon.textContent = text ?? "";
+  balloon.hidden = !text;
+}
+
+// Also hides the balloon when there is no warning.
+function showNotice() {
+  showBalloon(notice && t(notice));
+}
+
+function warn(key) {
+  notice = key;
+  showNotice();
+}
+
+async function follow(language) {
+  if (!language || language === currentLanguage()) return;
+  try {
+    await loadTexts(language);
+  } catch (error) {
+    console.error("miau: could not read the texts", error);
+    return;
+  }
+  if (notice) showNotice();
 }
 
 // A mod can make the cat dance. The beat is timed here, not in CSS, so the pixel style has it too.
@@ -140,7 +169,8 @@ function react(cat, { kind, value }) {
 }
 
 function applySettings(cat, settings) {
-  const { style, opacity } = settings;
+  const { style, opacity, locale } = settings;
+  follow(locale);
   paint(cat, settings);
   dress(cat, settings);
   setDancing(cat, settings.dancing ?? false);
@@ -163,6 +193,7 @@ async function start() {
     window.previewReaction = (reaction) => react(cat, reaction);
     window.previewRequest = (request) => obey(cat, request);
     window.previewSettings = (settings) => applySettings(cat, settings);
+    window.previewNotice = warn;
     return;
   }
   stage.addEventListener("mousedown", (event) => {
@@ -172,6 +203,7 @@ async function start() {
   await tauri.event.listen("cat", ({ payload }) => react(cat, payload));
   await tauri.event.listen("mod", ({ payload }) => obey(cat, payload));
   await tauri.event.listen("settings", ({ payload }) => applySettings(cat, payload));
+  await tauri.event.listen("notice", ({ payload }) => warn(payload));
   applySettings(cat, await tauri.core.invoke("current_settings"));
 }
 

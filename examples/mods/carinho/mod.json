@@ -1,6 +1,18 @@
 {
-  "api": 1,
-  "name": "Carinho com laço",
+  "api": 4,
+  "name": {
+    "pt": "Carinho com laço",
+    "en": "Petting bow",
+    "es": "Caricia con lazo",
+    "it": "Carezza col fiocco",
+    "fr": "Caresse et nœud"
+  },
   "author": "MiAu",
-  "description": "Exemplo em Rust: o carinho põe um laço no pet por um a dois minutos. Inclui um teclado rosa, para escolher em \"Teclado\"."
+  "description": {
+    "pt": "Exemplo em Rust: o carinho põe um laço no pet por um a dois minutos. Inclui um teclado rosa, para escolher em \"Teclado\".",
+    "en": "Rust example: petting puts a bow on the pet for one to two minutes. It also brings a pink keyboard, chosen under \"Keyboard\".",
+    "es": "Ejemplo en Rust: la caricia pone un lazo a la mascota durante uno o dos minutos. Incluye un teclado rosa, para elegir en \"Teclado\".",
+    "it": "Esempio in Rust: la carezza mette un fiocco all'animale per uno o due minuti. Include una tastiera rosa, da scegliere in \"Tastiera\".",
+    "fr": "Exemple en Rust : la caresse met un nœud à l'animal pendant une à deux minutes. Il apporte un clavier rose, à choisir dans « Clavier »."
+  }
 }

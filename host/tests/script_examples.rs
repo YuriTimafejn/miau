@@ -5,7 +5,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
 
-use miau_core::{Hand, ModCommand, ModEvent, ModManifest};
+use miau_core::{Hand, Language, ModCommand, ModEvent, ModManifest};
 use miau_host::LogicMod;
 
 fn example(id: &str, path: &str) -> PathBuf {
@@ -34,8 +34,17 @@ fn repeat(party: &mut LogicMod, event: ModEvent, times: u32) -> Vec<ModCommand> 
     commands
 }
 
-fn say(text: &str) -> ModCommand {
-    ModCommand::Say { text: text.into() }
+/// The text of the only balloon asked for, in `language`.
+fn balloon(commands: &[ModCommand], language: Language) -> &str {
+    let texts: Vec<_> = commands
+        .iter()
+        .filter_map(|command| match command {
+            ModCommand::Say { text } => Some(text.get(language)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(texts.len(), 1, "{commands:?}");
+    texts[0]
 }
 
 #[test]
@@ -45,8 +54,15 @@ fn the_javascript_example_celebrates_every_hundred_keys() {
     let tap = ModEvent::Tap { hand: Hand::Left };
     for total in ["100", "200"] {
         let commands = repeat(&mut counter, tap, 100);
-        let expected = say(&format!("Já são {total} teclas!"));
-        assert_eq!(commands, vec![ModCommand::Hearts, expected]);
+        assert_eq!(commands[0], ModCommand::Hearts);
+        assert_eq!(
+            balloon(&commands, Language::Pt),
+            format!("Já são {total} teclas!")
+        );
+        assert_eq!(
+            balloon(&commands, Language::En),
+            format!("{total} keys already!")
+        );
     }
     assert_eq!(counter.tell(&ModEvent::Petted).unwrap(), vec![]);
 }
@@ -62,7 +78,11 @@ fn the_python_example_asks_for_a_break_after_fifty_minutes_awake() {
     assert_eq!(repeat(&mut breaks, minute, 49), vec![]);
     assert_eq!(breaks.tell(&ModEvent::Sleep).unwrap(), vec![]);
     let commands = repeat(&mut breaks, minute, 50);
-    assert_eq!(commands, vec![say("Hora de uma pausa!")]);
+    assert_eq!(balloon(&commands, Language::Pt), "Hora de uma pausa!");
+    assert_eq!(
+        balloon(&commands, Language::Fr),
+        "C'est l'heure d'une pause !"
+    );
     assert_eq!(repeat(&mut breaks, minute, 49), vec![]);
 }
 
