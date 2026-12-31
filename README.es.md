@@ -117,6 +117,7 @@ Un mod no recibe las teclas ni la posición del puntero, y no tiene acceso a la 
 - Haz clic derecho, o usa el icono de la bandeja, para abrir el menú.
 - En "Personalizar mascota…", elige gato o perro y el color y patrón de cada parte. "Personalizado"
   vuelve a tu última pintura.
+- En la misma ventana, desliza **Tamaño** de 50% a 200%. El menú tiene cinco atajos.
 - En la misma ventana, viste a la mascota, pinta cada pieza y activa los mods.
 - Con "Clic a través" activado, usa la bandeja para desactivarlo.
 

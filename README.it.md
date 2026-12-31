@@ -118,6 +118,7 @@ file.
 - Clicca con il destro, o sull'icona nel vassoio, per aprire il menu.
 - In "Personalizza animale…", scegli gatto o cane e il colore e motivo di ogni parte.
   "Personalizzato" torna alla tua ultima colorazione.
+- Nella stessa finestra, sposta **Dimensione** dal 50% al 200%. Il menu ha cinque scorciatoie.
 - Nella stessa finestra, vesti l'animale, colora ogni pezzo e attiva le mod.
 - Con "Clic passante" attivo, usa il vassoio per disattivarlo.
 

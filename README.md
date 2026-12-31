@@ -114,6 +114,7 @@ receives neither the keys nor the pointer position, and has no access to the net
 - Right-click it, or use the tray icon, to open the menu.
 - In "Customize pet…", choose cat or dog and the colour and pattern of each part. "Custom" brings
   back your last painting.
+- In the same window, drag **Size** from 50% to 200%. The menu has five shortcuts.
 - In the same window, dress the pet, dye each piece and turn mods on.
 - With "Click-through" on, use the tray icon to turn it off.
 

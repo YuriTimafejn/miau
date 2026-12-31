@@ -113,6 +113,7 @@ não recebe as teclas nem a posição do ponteiro, e não tem acesso à rede nem
 - Clique com o botão direito, ou no ícone da bandeja, para abrir o menu.
 - Em "Personalizar pet…", escolha gato ou cachorro e a cor e o padrão de cada parte.
   "Personalizado" volta à sua última pintura.
+- Na mesma janela, arraste **Tamanho**, de 50% a 200%. O menu tem cinco atalhos.
 - Na mesma janela, vista o pet, pinte cada peça e ligue os mods.
 - Com "Clique atravessa" ligado, use a bandeja para desligar.
 

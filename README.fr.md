@@ -120,6 +120,7 @@ aux fichiers.
 - Clic droit, ou icône de la zone de notification, pour ouvrir le menu.
 - Dans « Personnaliser l’animal… », choisissez chat ou chien et la couleur et le motif de chaque
   partie. « Personnalisé » revient à votre dernière peinture.
+- Dans la même fenêtre, réglez **Taille** de 50 % à 200 %. Le menu a cinq raccourcis.
 - Dans la même fenêtre, habillez l'animal, teignez chaque pièce et activez les mods.
 - Avec « Clic traversant » activé, utilisez l'icône pour le désactiver.
 
