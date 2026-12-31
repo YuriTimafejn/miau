@@ -14,11 +14,14 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
+log = "0.4"
 miau-core = { path = "../core" }
 miau-host = { version = "0.1.0", path = "../host" }
 serde = { version = "1", features = ["derive"] }
 tauri = { version = "2", features = ["macos-private-api", "tray-icon"] }
 tauri-plugin-dialog = "2"
+tauri-plugin-log = "2"
+tauri-plugin-opener = "2"
 
 [target.'cfg(not(target_os = "macos"))'.dependencies]
 rdev = "0.5"
@@ -27,3 +30,10 @@ rdev = "0.5"
 # The fix is not released yet, so macOS takes it from the repository.
 [target.'cfg(target_os = "macos")'.dependencies]
 rdev_macos = { package = "rdev", git = "https://github.com/Narsil/rdev", rev = "b7e201b" }
+# Asks macOS whether the input is allowed and when it was last used.
+objc2-core-graphics = { version = "0.3.2", default-features = false, features = [
+    "std",
+    "CGEvent",
+    "CGEventSource",
+    "CGEventTypes",
+] }

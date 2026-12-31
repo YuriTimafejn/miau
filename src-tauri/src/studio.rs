@@ -59,7 +59,7 @@ pub(crate) struct Catalog {
 pub(crate) fn open(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(LABEL) {
         if let Err(error) = window.show().and_then(|()| window.set_focus()) {
-            eprintln!("miau: could not show the studio: {error}");
+            log::error!("could not show the studio: {error}");
         }
         return;
     }
@@ -71,7 +71,7 @@ pub(crate) fn open(app: &AppHandle) {
             .inner_size(420.0, 720.0)
             .build();
         if let Err(error) = built {
-            eprintln!("miau: could not open the studio: {error}");
+            log::error!("could not open the studio: {error}");
         }
     });
 }

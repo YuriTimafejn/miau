@@ -5,12 +5,14 @@ use tauri::menu::{CheckMenuItem, Menu, MenuEvent, MenuId, MenuItem, PredefinedMe
 use tauri::tray::TrayIconBuilder;
 use tauri::{App, AppHandle, Manager, State, WebviewWindow, Wry};
 
+use crate::diagnostics;
 use crate::store::Store;
 use crate::studio;
 use crate::window;
 
 const QUIT: &str = "quit";
 const CUSTOMIZE: &str = "customize";
+const LOGS: &str = "logs";
 
 type Entry = (Choice, &'static str);
 
@@ -70,6 +72,13 @@ impl CatMenu {
             menu.append(&check(entry)?)?;
         }
         menu.append(&PredefinedMenuItem::separator(app)?)?;
+        menu.append(&MenuItem::with_id(
+            app,
+            LOGS,
+            "Abrir pasta de logs",
+            true,
+            None::<&str>,
+        )?)?;
         menu.append(&MenuItem::with_id(app, QUIT, "Sair", true, None::<&str>)?)?;
         Ok(CatMenu { menu, items })
     }
@@ -109,6 +118,10 @@ fn choose(app: &AppHandle, event: MenuEvent) {
         studio::open(app);
         return;
     }
+    if event.id().as_ref() == LOGS {
+        diagnostics::open_folder(app);
+        return;
+    }
     let menu = app.state::<CatMenu>();
     let Some(choice) = menu.choice(event.id()) else {
         return;
@@ -117,7 +130,7 @@ fn choose(app: &AppHandle, event: MenuEvent) {
         .state::<Store>()
         .change(|settings| settings.apply(choice));
     if let Err(error) = refresh(app, &menu, &settings) {
-        eprintln!("miau: could not apply the menu choice: {error}");
+        log::error!("could not apply the menu choice: {error}");
     }
 }
 

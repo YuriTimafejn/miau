@@ -70,6 +70,24 @@ Veja em [Privacidade](#privacidade) o que o app faz com as teclas.
 **Depois de atualizar o MiAu,** o Mac pode pedir tudo de novo. Se o pet não digitar com a permissão
 já ligada, remova o MiAu da lista de "Monitoramento de Entrada" (botão −) e abra o app.
 
+### O pet parou de digitar no Mac
+
+O Mac pode deixar de entregar o teclado e o mouse ao MiAu, mesmo com o MiAu ligado em
+"Monitoramento de Entrada". O pet dorme e não acorda. Depois de um minuto de uso, ele avisa em um
+balão. Para resolver:
+
+1. Feche o MiAu pelo ícone da patinha.
+2. Abra Ajustes do Sistema → Privacidade e Segurança → Monitoramento de Entrada.
+3. Selecione o MiAu e clique em **−** para remover. Só desligar e ligar não basta.
+4. Clique em **+** e escolha o MiAu em Aplicativos.
+5. Abra o MiAu de novo.
+
+## Logs
+
+Se algo falhar, clique na patinha → **Abrir pasta de logs** e envie o arquivo. O log fica só no seu
+computador e tem no máximo 1 MB. Ele registra abertura, fechamento, erros e a volta do computador
+após uma pausa. Ele não registra teclas, contagem de teclas nem a posição do mouse.
+
 ## O que o pet faz
 
 - Digita quando você digita e usa o mouse dele quando você usa o seu.

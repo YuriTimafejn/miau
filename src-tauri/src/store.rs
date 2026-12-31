@@ -44,7 +44,7 @@ impl Store {
             return;
         }
         if let Err(error) = save(&self.file, &self.settings()) {
-            eprintln!("miau: could not save {}: {error}", self.file.display());
+            log::error!("could not save {}: {error}", self.file.display());
         }
     }
 }
@@ -54,12 +54,12 @@ fn load(file: &Path) -> Settings {
         Ok(text) => text,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Settings::default(),
         Err(error) => {
-            eprintln!("miau: could not read {}: {error}", file.display());
+            log::error!("could not read {}: {error}", file.display());
             return Settings::default();
         }
     };
     Settings::from_json(&text).unwrap_or_else(|error| {
-        eprintln!("miau: ignoring broken {}: {error}", file.display());
+        log::warn!("ignoring broken {}: {error}", file.display());
         Settings::default()
     })
 }

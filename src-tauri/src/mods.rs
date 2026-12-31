@@ -100,7 +100,7 @@ impl Mods {
     fn run_only(&self, enabled: BTreeSet<String>) {
         self.lock().lent.keep_only(&enabled);
         if self.orders.send(Order::Run(enabled)).is_err() {
-            eprintln!("miau: the mods stopped running");
+            log::error!("the mods stopped running");
         }
     }
 }
@@ -182,7 +182,7 @@ fn obey_all(app: &AppHandle, id: &str, commands: Vec<ModCommand>) -> Result<(), 
         // A window that cannot be drawn is not the fault of the mod: only log it.
         let settings = app.state::<Store>().settings();
         if let Err(error) = studio::publish(app, settings) {
-            eprintln!("miau: could not redraw after a mod: {error}");
+            log::error!("could not redraw after a mod: {error}");
         }
     }
     Ok(())
@@ -229,13 +229,13 @@ fn obey(app: &AppHandle, id: &str, command: ModCommand) -> Result<bool, String> 
 /// Only `say` and `hearts` reach the window.
 fn show(app: &AppHandle, command: ModCommand) {
     if let Err(error) = app.emit_to(window::CAT, "mod", command) {
-        eprintln!("miau: could not send the mod request to the window: {error}");
+        log::error!("could not send the mod request to the window: {error}");
     }
 }
 
 /// A mod that failed stays off, with the reason shown in the studio.
 fn turn_off(app: &AppHandle, id: &str, error: String) {
-    eprintln!("miau: mod {id} turned off: {error}");
+    log::warn!("mod {id} turned off: {error}");
     let mut was_on = false;
     let settings = app
         .state::<Store>()
@@ -254,7 +254,7 @@ fn turn_off(app: &AppHandle, id: &str, error: String) {
     // The studio lists the mods once: ask it to read them again.
     let told = app.emit("mods", ()).map_err(|error| error.to_string());
     if let Err(error) = told.and_then(|()| studio::publish(app, settings)) {
-        eprintln!("miau: could not redraw after turning a mod off: {error}");
+        log::error!("could not redraw after turning a mod off: {error}");
     }
 }
 

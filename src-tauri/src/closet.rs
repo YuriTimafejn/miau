@@ -33,7 +33,7 @@ impl Closet {
         // Made now, so that people can find where to put their items and mods.
         for made in [&folder, &mods.own] {
             if let Err(error) = fs::create_dir_all(made) {
-                eprintln!("miau: could not create {}: {error}", made.display());
+                log::error!("could not create {}: {error}", made.display());
             }
         }
         let loaded = Mutex::new(load(&folder, &mods, enabled));
@@ -148,7 +148,7 @@ pub(crate) fn subfolders(folder: &Path) -> Vec<(String, PathBuf)> {
     let entries = match fs::read_dir(folder) {
         Ok(entries) => entries,
         Err(error) => {
-            eprintln!("miau: could not read {}: {error}", folder.display());
+            log::error!("could not read {}: {error}", folder.display());
             return Vec::new();
         }
     };

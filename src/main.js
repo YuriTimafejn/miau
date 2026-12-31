@@ -23,6 +23,8 @@ let breathing;
 let beating;
 let drawing = false;
 let outdated = false;
+// A warning of the app. It stays until the app takes it away.
+let notice = null;
 
 // Several changes in the same instant make one frame. A hidden cat draws nothing.
 function render(cat) {
@@ -90,10 +92,20 @@ function pet(cat, event) {
 // Requests of a mod. The text is shown as text, never as markup.
 function obey(cat, { kind, text }) {
   if (kind === "hearts") return press(cat, "loved", HEARTS_MILLISECONDS);
-  balloon.textContent = text;
-  balloon.hidden = false;
+  showBalloon(text);
+  releaseTimers.balloon = setTimeout(() => showBalloon(notice), BALLOON_MILLISECONDS);
+}
+
+// No text hides the balloon.
+function showBalloon(text) {
   clearTimeout(releaseTimers.balloon);
-  releaseTimers.balloon = setTimeout(() => (balloon.hidden = true), BALLOON_MILLISECONDS);
+  balloon.textContent = text ?? "";
+  balloon.hidden = !text;
+}
+
+function warn(text) {
+  notice = text;
+  showBalloon(notice);
 }
 
 // A mod can make the cat dance. The beat is timed here, not in CSS, so the pixel style has it too.
@@ -163,6 +175,7 @@ async function start() {
     window.previewReaction = (reaction) => react(cat, reaction);
     window.previewRequest = (request) => obey(cat, request);
     window.previewSettings = (settings) => applySettings(cat, settings);
+    window.previewNotice = warn;
     return;
   }
   stage.addEventListener("mousedown", (event) => {
@@ -172,6 +185,7 @@ async function start() {
   await tauri.event.listen("cat", ({ payload }) => react(cat, payload));
   await tauri.event.listen("mod", ({ payload }) => obey(cat, payload));
   await tauri.event.listen("settings", ({ payload }) => applySettings(cat, payload));
+  await tauri.event.listen("notice", ({ payload }) => warn(payload));
   applySettings(cat, await tauri.core.invoke("current_settings"));
 }
 

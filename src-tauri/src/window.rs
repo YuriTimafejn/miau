@@ -84,7 +84,7 @@ pub(crate) fn follow(window: &Window, event: &WindowEvent, live: &LiveCat) {
         _ => return,
     }
     if let Err(error) = watch_from(live, window) {
-        eprintln!("miau: could not measure the window: {error}");
+        log::error!("could not measure the window: {error}");
     }
 }
 
