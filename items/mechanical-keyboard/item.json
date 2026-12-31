@@ -1,9 +1,9 @@
 {
-  "name": "Teclado mecânico",
+  "name": {"pt": "Teclado mecânico", "en": "Mechanical keyboard", "es": "Teclado mecánico", "it": "Tastiera meccanica", "fr": "Clavier mécanique"},
   "slot": "keyboard",
   "colors": [
-    { "key": "case", "label": "Caixa", "default": "#35323d" },
-    { "key": "keys", "label": "Teclas", "default": "#e9e6f2" },
-    { "key": "accent", "label": "Destaque", "default": "#f28c5a" }
+    { "key": "case", "label": {"pt": "Caixa", "en": "Case", "es": "Carcasa", "it": "Scocca", "fr": "Boîtier"}, "default": "#35323d" },
+    { "key": "keys", "label": {"pt": "Teclas", "en": "Keys", "es": "Teclas", "it": "Tasti", "fr": "Touches"}, "default": "#e9e6f2" },
+    { "key": "accent", "label": {"pt": "Destaque", "en": "Accent", "es": "Acento", "it": "Accento", "fr": "Accent"}, "default": "#f28c5a" }
   ]
 }

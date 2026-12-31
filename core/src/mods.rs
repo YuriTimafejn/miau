@@ -6,9 +6,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::cat::{Button, Hand, Reaction};
 use crate::item::{Slot, is_plain_name};
+use crate::text::{LocalText, Message};
 
 /// The version of events and commands. It grows when a mod may need the new ones.
-const API: u32 = 3;
+const API: u32 = 4;
 const MAX_COMMANDS: usize = 8;
 const MAX_BALLOON_CHARS: usize = 80;
 
@@ -52,8 +53,9 @@ impl ModEvent {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ModCommand {
+    /// Since api 4 the text can be one by language.
     Say {
-        text: String,
+        text: LocalText,
     },
     Hearts,
     Wear {
@@ -71,14 +73,14 @@ pub enum ModCommand {
 
 /// The reply of a mod: a JSON list of commands, or nothing.
 /// Item names come back as full ids, so a mod reaches only its own items.
-pub fn parse_commands(mod_id: &str, reply: &str) -> Result<Vec<ModCommand>, String> {
+pub fn parse_commands(mod_id: &str, reply: &str) -> Result<Vec<ModCommand>, Message> {
     if reply.trim().is_empty() {
         return Ok(Vec::new());
     }
     let commands: Vec<ModCommand> =
-        serde_json::from_str(reply).map_err(|error| format!("resposta inválida: {error}"))?;
+        serde_json::from_str(reply).map_err(|error| Message::new("error.reply").arg(error))?;
     if commands.len() > MAX_COMMANDS {
-        return Err(format!("mais de {MAX_COMMANDS} pedidos de uma vez"));
+        return Err(Message::new("error.too_many_requests").arg(MAX_COMMANDS));
     }
     commands
         .into_iter()
@@ -87,16 +89,16 @@ pub fn parse_commands(mod_id: &str, reply: &str) -> Result<Vec<ModCommand>, Stri
 }
 
 impl ModCommand {
-    fn checked(self, mod_id: &str) -> Result<Self, String> {
+    fn checked(self, mod_id: &str) -> Result<Self, Message> {
         let own = |item: String| {
             if !is_plain_name(&item) {
-                return Err(format!("nome de item inválido: {item:?}"));
+                return Err(Message::new("error.item_name").arg(format!("{item:?}")));
             }
             Ok(format!("{mod_id}/{item}"))
         };
         Ok(match self {
             ModCommand::Say { text } => ModCommand::Say {
-                text: balloon(&text),
+                text: text.map(balloon),
             },
             ModCommand::Wear { item } => ModCommand::Wear { item: own(item)? },
             ModCommand::TakeOff { item } => ModCommand::TakeOff { item: own(item)? },
@@ -114,22 +116,22 @@ fn balloon(text: &str) -> String {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ModManifest {
     pub api: u32,
-    pub name: String,
+    pub name: LocalText,
     #[serde(default)]
     pub author: String,
     #[serde(default)]
-    pub description: String,
+    pub description: LocalText,
 }
 
 impl ModManifest {
-    pub fn parse(mod_id: &str, text: &str) -> Result<Self, String> {
+    pub fn parse(mod_id: &str, text: &str) -> Result<Self, Message> {
         if !is_plain_name(mod_id) {
-            return Err("o nome da pasta deve ter só letras minúsculas, números e hífen".into());
+            return Err(Message::new("error.bad_name"));
         }
         let manifest: ModManifest =
-            serde_json::from_str(text).map_err(|error| format!("mod.json inválido: {error}"))?;
+            serde_json::from_str(text).map_err(|error| Message::invalid_file("mod.json", error))?;
         if manifest.api > API {
-            return Err("este mod é de uma versão mais nova: atualize o MiAu".into());
+            return Err(Message::new("error.newer_mod"));
         }
         Ok(manifest)
     }
@@ -199,6 +201,7 @@ fn owner_of(item: &str) -> &str {
 mod tests {
     use super::*;
     use crate::cat::{Button, Hand, Offset, Reaction};
+    use crate::text::Language;
 
     fn commands(reply: &str) -> Vec<ModCommand> {
         parse_commands("party", reply).unwrap()
@@ -241,9 +244,22 @@ mod tests {
         let ModCommand::Say { text } = &commands(&reply)[0] else {
             panic!("not a balloon");
         };
+        let text = text.get(Language::En);
         assert!(text.starts_with("oi"), "{text:?}");
         assert_eq!(text.chars().count(), 80);
         assert!(!text.chars().any(char::is_control));
+    }
+
+    #[test]
+    fn a_balloon_can_have_one_text_by_language() {
+        let reply = r#"[{"kind":"say","text":{"pt":" oi ","en":"hi"}}]"#;
+        let ModCommand::Say { text } = &commands(reply)[0] else {
+            panic!("not a balloon");
+        };
+        assert_eq!(
+            (text.get(Language::Pt), text.get(Language::Fr)),
+            ("oi", "hi")
+        );
     }
 
     #[test]
@@ -265,8 +281,8 @@ mod tests {
         let manifest =
             ModManifest::parse("party", r#"{"api":1,"name":"Festa","description":"d"}"#).unwrap();
         assert_eq!(
-            (manifest.name.as_str(), manifest.author.as_str()),
-            ("Festa", "")
+            (manifest.name, manifest.author.as_str()),
+            ("Festa".into(), "")
         );
         assert!(ModManifest::parse("Bad Name", r#"{"api":1,"name":"x"}"#).is_err());
         assert!(ModManifest::parse("party", r#"{"api":1}"#).is_err());
@@ -275,8 +291,8 @@ mod tests {
 
     #[test]
     fn asks_to_update_for_a_newer_mod() {
-        let error = ModManifest::parse("party", r#"{"api":4,"name":"x"}"#).unwrap_err();
-        assert!(error.contains("atualize"), "{error}");
+        let error = ModManifest::parse("party", r#"{"api":5,"name":"x"}"#).unwrap_err();
+        assert_eq!(error.key(), "error.newer_mod");
     }
 
     fn worn(lent: &Lent) -> Option<String> {

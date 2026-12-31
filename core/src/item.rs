@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::drawing;
 use crate::look::Color;
+use crate::text::{LocalText, Message};
 
 /// Where an item is worn. One item per slot.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -25,13 +26,13 @@ pub enum Slot {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Dye {
     pub key: String,
-    pub label: String,
+    pub label: LocalText,
     pub default: Color,
 }
 
 #[derive(Deserialize)]
 struct Manifest {
-    name: String,
+    name: LocalText,
     slot: Slot,
     #[serde(default)]
     colors: Vec<Dye>,
@@ -49,7 +50,7 @@ pub struct ItemFiles<'a> {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Item {
     pub id: String,
-    pub name: String,
+    pub name: LocalText,
     pub slot: Slot,
     pub colors: Vec<Dye>,
     #[serde(skip)]
@@ -57,18 +58,6 @@ pub struct Item {
     #[serde(skip)]
     pub sleeping: Option<String>,
 }
-
-/// Why an item was refused, written for the person who made it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ItemError(pub String);
-
-impl std::fmt::Display for ItemError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str(&self.0)
-    }
-}
-
-impl std::error::Error for ItemError {}
 
 /// Ids and colour keys end up in file paths and CSS names: keep them plain.
 pub(crate) fn is_plain_name(text: &str) -> bool {
@@ -88,15 +77,15 @@ impl Item {
         }
     }
 
-    pub fn parse(id: &str, files: ItemFiles<'_>) -> Result<Self, ItemError> {
-        let refuse = |reason: &str| Err(ItemError(reason.to_string()));
+    pub fn parse(id: &str, files: ItemFiles<'_>) -> Result<Self, Message> {
+        let refuse = |key| Err(Message::new(key));
         if !is_plain_name(id) {
-            return refuse("o nome da pasta deve ter só letras minúsculas, números e hífen");
+            return refuse("error.bad_name");
         }
         let manifest: Manifest = serde_json::from_str(files.manifest)
-            .map_err(|error| ItemError(format!("item.json inválido: {error}")))?;
+            .map_err(|error| Message::invalid_file("item.json", error))?;
         if !manifest.colors.iter().all(|dye| is_plain_name(&dye.key)) {
-            return refuse("a chave de cor deve ter só letras minúsculas, números e hífen");
+            return refuse("error.color_key");
         }
         Ok(Item {
             id: id.to_string(),
@@ -115,9 +104,9 @@ pub struct Wardrobe(BTreeMap<String, Item>);
 
 impl Wardrobe {
     /// Keeps the first item of each id, so that a folder cannot replace a built-in item.
-    pub fn add(&mut self, item: Item) -> Result<(), ItemError> {
+    pub fn add(&mut self, item: Item) -> Result<(), Message> {
         if self.0.contains_key(&item.id) {
-            return Err(ItemError("já existe um item com este nome".into()));
+            return Err(Message::new("error.duplicate_item"));
         }
         self.0.insert(item.id.clone(), item);
         Ok(())
@@ -156,7 +145,7 @@ pub(crate) mod tests {
         Item::parse(id, files(HAT, &awake)).unwrap()
     }
 
-    fn drawing_of(body: &str) -> Result<String, ItemError> {
+    fn drawing_of(body: &str) -> Result<String, Message> {
         let awake = svg(body);
         let files = files(HAT, &awake);
         Item::parse("hat", files).map(|item| item.awake)
@@ -172,7 +161,7 @@ pub(crate) mod tests {
             sleeping: Some(&sleeping),
         };
         let item = Item::parse("gorro-1", files).unwrap();
-        assert_eq!((item.id.as_str(), item.name.as_str()), ("gorro-1", "Gorro"));
+        assert_eq!((item.id.as_str(), item.name), ("gorro-1", "Gorro".into()));
         assert_eq!(item.slot, Slot::Head);
         assert_eq!(item.colors[0].key, "main");
         assert_eq!(item.awake, r#"<path d="M0 0 L1 1"/>"#);

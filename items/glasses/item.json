@@ -1,5 +1,5 @@
 {
-  "name": "Óculos",
+  "name": {"pt": "Óculos", "en": "Glasses", "es": "Gafas", "it": "Occhiali", "fr": "Lunettes"},
   "slot": "face",
-  "colors": [{ "key": "frame", "label": "Armação", "default": "#2d2a32" }]
+  "colors": [{ "key": "frame", "label": {"pt": "Armação", "en": "Frame", "es": "Montura", "it": "Montatura", "fr": "Monture"}, "default": "#2d2a32" }]
 }

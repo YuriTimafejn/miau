@@ -1,8 +1,8 @@
 {
-  "name": "Lulu da Pomerânia",
+  "name": {"pt": "Lulu da Pomerânia", "en": "Pomeranian", "es": "Pomerania", "it": "Volpino di Pomerania", "fr": "Spitz nain"},
   "coats": [
     {
-      "name": "Laranja",
+      "name": {"pt": "Laranja", "en": "Orange", "es": "Naranja", "it": "Arancione", "fr": "Orange"},
       "ears": "#e8893a",
       "body": "#e8893a",
       "tail_tip": "#f8d9a8",
@@ -11,7 +11,7 @@
       "eyes": "#3b261c"
     },
     {
-      "name": "Creme",
+      "name": {"pt": "Creme", "en": "Cream", "es": "Crema", "it": "Crema", "fr": "Crème"},
       "ears": "#f1dcb0",
       "body": "#f1dcb0",
       "tail_tip": "#fdf4df",
@@ -20,7 +20,7 @@
       "eyes": "#3b261c"
     },
     {
-      "name": "Branco",
+      "name": {"pt": "Branco", "en": "White", "es": "Blanco", "it": "Bianco", "fr": "Blanc"},
       "ears": "#fbf8f2",
       "body": "#fbf8f2",
       "tail_tip": "#ffffff",
@@ -29,7 +29,7 @@
       "eyes": "#3b261c"
     },
     {
-      "name": "Preto",
+      "name": {"pt": "Preto", "en": "Black", "es": "Negro", "it": "Nero", "fr": "Noir"},
       "ears": "#45414f",
       "body": "#45414f",
       "tail_tip": "#57525f",

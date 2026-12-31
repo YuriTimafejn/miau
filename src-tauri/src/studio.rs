@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::thread;
 
-use miau_core::{Breed, Color, Item, Look, Pet, Piece, Preset, Settings, Slot};
+use miau_core::{Breed, Color, Item, Language, Look, Message, Pet, Piece, Preset, Settings, Slot};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
 
@@ -21,6 +21,8 @@ pub(crate) struct View {
     colors: BTreeMap<&'static str, String>,
     pieces: BTreeMap<Slot, Piece>,
     dancing: bool,
+    /// The language in use, also when the person did not choose one.
+    locale: Language,
     /// The drawings of the breed of the dog, by part. Absent for a cat or a mutt.
     breed_art: Option<BTreeMap<&'static str, String>>,
 }
@@ -41,6 +43,7 @@ impl View {
         View {
             breed_art,
             dancing,
+            locale: app.state::<Store>().language(),
             colors: settings.look.colors(),
             pieces: settings.outfit.pieces(&loaded.wardrobe, &lent),
             settings,
@@ -67,7 +70,7 @@ pub(crate) fn open(app: &AppHandle) {
     // Building a window inside a menu handler deadlocks on Windows.
     thread::spawn(move || {
         let built = WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("look.html".into()))
-            .title("Personalizar pet")
+            .title(title(&app))
             .inner_size(420.0, 720.0)
             .build();
         if let Err(error) = built {
@@ -81,13 +84,30 @@ pub(crate) fn current_settings(app: AppHandle, store: State<'_, Store>) -> View 
     View::of(&app, store.settings())
 }
 
+fn title(app: &AppHandle) -> &'static str {
+    app.state::<Store>().language().text("studio.title")
+}
+
+/// Puts the open studio in the language in use. Its page reloads by itself.
+pub(crate) fn retitle(app: &AppHandle) -> tauri::Result<()> {
+    match app.get_webview_window(LABEL) {
+        Some(window) => window.set_title(title(app)),
+        None => Ok(()),
+    }
+}
+
 // Async: reading the folders must not hold the thread that draws the windows.
 #[tauri::command(async)]
 pub(crate) fn list_items(closet: State<'_, Closet>, store: State<'_, Store>) -> Catalog {
+    let language = store.language();
     let loaded = closet.reload(&store.settings().mods);
     Catalog {
         items: loaded.wardrobe.items().cloned().collect(),
-        rejected: loaded.rejected.clone(),
+        rejected: loaded
+            .rejected
+            .iter()
+            .map(|reason| reason.in_language(language))
+            .collect(),
         folder: closet.folder().display().to_string(),
     }
 }
@@ -96,7 +116,7 @@ pub(crate) fn list_items(closet: State<'_, Closet>, store: State<'_, Store>) -> 
 pub(crate) fn look_presets() -> Vec<(Pet, &'static str, Look)> {
     Preset::ALL
         .into_iter()
-        .map(|preset| (preset.pet(), name(preset), preset.look()))
+        .map(|preset| (preset.pet(), name_key(preset), preset.look()))
         .collect()
 }
 
@@ -130,7 +150,7 @@ pub(crate) fn set_breed(
             .breeds
             .get(id)
             .and_then(|breed| breed.coats.first().map(|coat| coat.look))
-            .ok_or_else(|| format!("raça desconhecida: {id}"))?,
+            .ok_or_else(|| refuse(&app, Message::new("error.unknown_breed").arg(id)))?,
         None => Pet::Dog.first_look(),
     };
     publish(
@@ -182,7 +202,11 @@ fn find(app: &AppHandle, id: &str) -> Result<Item, String> {
         .wardrobe
         .get(id)
         .cloned()
-        .ok_or_else(|| format!("item desconhecido: {id}"))
+        .ok_or_else(|| refuse(app, Message::new("error.unknown_item").arg(id)))
+}
+
+fn refuse(app: &AppHandle, message: Message) -> String {
+    app.state::<Store>().say(&message)
 }
 
 /// Tells every window about a change.
@@ -191,17 +215,17 @@ pub(crate) fn publish(app: &AppHandle, settings: Settings) -> Result<(), String>
         .map_err(|error| error.to_string())
 }
 
-fn name(preset: Preset) -> &'static str {
+/// The key of the name of the coat, which the window translates.
+fn name_key(preset: Preset) -> &'static str {
     match preset {
-        Preset::Orange => "Laranja",
-        Preset::Gray => "Cinza",
-        Preset::White => "Branco",
-        Preset::Black => "Preto",
-        Preset::Tuxedo => "Frajola",
-        Preset::Caramel => "Caramelo",
-        Preset::DogBlack => "Preto",
-        Preset::Cream => "Creme",
-        Preset::Chocolate => "Chocolate",
-        Preset::BlackAndWhite => "Preto e branco",
+        Preset::Orange => "preset.orange",
+        Preset::Gray => "preset.gray",
+        Preset::White => "preset.white",
+        Preset::Black | Preset::DogBlack => "preset.black",
+        Preset::Tuxedo => "preset.tuxedo",
+        Preset::Caramel => "preset.caramel",
+        Preset::Cream => "preset.cream",
+        Preset::Chocolate => "preset.chocolate",
+        Preset::BlackAndWhite => "preset.black_and_white",
     }
 }

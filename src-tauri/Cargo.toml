@@ -18,6 +18,7 @@ log = "0.4"
 miau-core = { path = "../core" }
 miau-host = { version = "0.1.0", path = "../host" }
 serde = { version = "1", features = ["derive"] }
+sys-locale = "0.3.2"
 tauri = { version = "2", features = ["macos-private-api", "tray-icon"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-log = "2"

@@ -2,44 +2,46 @@
 
 import { dress, loadCat, paint } from "./art.js";
 import { colorPicker, element } from "./dom.js";
+import { currentLanguage, loadTexts, local, t, translatePage } from "./i18n.js";
 import { createModList } from "./mod-list.js";
 import { createWardrobe } from "./wardrobe.js";
 
+// Names are keys of the texts.
 const FUR_COLORS = [
-  ["Laranja", "#f4a259"],
-  ["Creme", "#ffe8cc"],
-  ["Branco", "#ffffff"],
-  ["Cinza", "#a7adba"],
-  ["Preto", "#45414f"],
-  ["Marrom", "#8a5a3c"],
-  ["Rosa", "#f7b2c4"],
-  ["Azul", "#9bc4e8"],
+  ["color.orange", "#f4a259"],
+  ["color.cream", "#ffe8cc"],
+  ["color.white", "#ffffff"],
+  ["color.gray", "#a7adba"],
+  ["color.black", "#45414f"],
+  ["color.brown", "#8a5a3c"],
+  ["color.pink", "#f7b2c4"],
+  ["color.blue", "#9bc4e8"],
 ];
 const EYE_COLORS = [
-  ["Castanho", "#4a2f22"],
-  ["Amarelo", "#ffd84d"],
-  ["Verde", "#8fd66b"],
-  ["Azul", "#3f6fb5"],
-  ["Cinza", "#353a46"],
+  ["color.hazel", "#4a2f22"],
+  ["color.yellow", "#ffd84d"],
+  ["color.green", "#8fd66b"],
+  ["color.blue", "#3f6fb5"],
+  ["color.gray", "#353a46"],
 ];
 const PATTERNS = [
-  ["solid", "Liso"],
-  ["striped", "Listrado"],
-  ["patched", "Malhado"],
+  ["solid", "pattern.solid"],
+  ["striped", "pattern.striped"],
+  ["patched", "pattern.patched"],
 ];
 // Keys follow `miau_core::Pet`.
 const PETS = [
-  ["cat", "Gato"],
-  ["dog", "Cachorro"],
+  ["cat", "pet.cat"],
+  ["dog", "pet.dog"],
 ];
 // Keys follow `miau_core::Look`. A fur has colour and pattern; the others only colour.
 const PARTS = [
-  { key: "ears", title: "Orelhas", fur: true, colors: FUR_COLORS },
-  { key: "body", title: "Corpo e cabeça", fur: true, colors: FUR_COLORS },
-  { key: "tail_tip", title: "Ponta do rabo", fur: true, colors: FUR_COLORS },
-  { key: "paws", title: "Patas", fur: true, colors: FUR_COLORS },
-  { key: "chest", title: "Peito", dogTitle: "Peito e focinho", fur: false, colors: FUR_COLORS },
-  { key: "eyes", title: "Olhos", fur: false, colors: EYE_COLORS },
+  { key: "ears", title: "part.ears", fur: true, colors: FUR_COLORS },
+  { key: "body", title: "part.body", fur: true, colors: FUR_COLORS },
+  { key: "tail_tip", title: "part.tail_tip", fur: true, colors: FUR_COLORS },
+  { key: "paws", title: "part.paws", fur: true, colors: FUR_COLORS },
+  { key: "chest", title: "part.chest", dogTitle: "part.chest_dog", fur: false, colors: FUR_COLORS },
+  { key: "eyes", title: "part.eyes", fur: false, colors: EYE_COLORS },
 ];
 
 let cat;
@@ -52,9 +54,9 @@ let breeds = [];
 let breed;
 const refreshers = [];
 
-function report(error, action = "salvar") {
+function report(error, failure = "studio.save_failed") {
   const problem = document.getElementById("problem");
-  problem.textContent = `Não foi possível ${action}: ${error}`;
+  problem.textContent = t(failure, error);
   problem.hidden = false;
 }
 
@@ -63,6 +65,8 @@ function refresh() {
 }
 
 function show(view) {
+  // Every text of the window is made once: another language makes the window again.
+  if (view.locale !== currentLanguage()) return location.reload();
   look = view.look;
   custom = view.custom;
   pet = view.pet;
@@ -95,25 +99,26 @@ function withColor({ key, fur }, color) {
 }
 
 function colorControls(part) {
-  const swatches = part.colors.map(([name, color]) => {
+  const title = t(part.title);
+  const swatches = part.colors.map(([key, color]) => {
+    const name = t(key);
     const swatch = element("button", { type: "button", className: "swatch", title: name });
-    swatch.setAttribute("aria-label", `${part.title}: ${name}`);
+    swatch.setAttribute("aria-label", `${title}: ${name}`);
     swatch.style.background = color;
     swatch.addEventListener("click", () => save(withColor(part, color)));
     refreshers.push(() => swatch.setAttribute("aria-pressed", colorOf(part) === color));
     return swatch;
   });
-  const picker = colorPicker({ name: `${part.title}: outra cor`, title: "Outra cor" }, (color) =>
-    save(withColor(part, color)),
-  );
+  const names = { name: t("studio.other_color_of", title), title: t("studio.other_color") };
+  const picker = colorPicker(names, (color) => save(withColor(part, color)));
   refreshers.push(() => (picker.value = colorOf(part)));
   return [...swatches, picker];
 }
 
 function patternControl({ key, title }) {
-  const options = PATTERNS.map(([value, label]) => element("option", { value, textContent: label }));
+  const options = PATTERNS.map(([value, label]) => element("option", { value, textContent: t(label) }));
   const select = element("select", {}, options);
-  select.setAttribute("aria-label", `${title}: padrão`);
+  select.setAttribute("aria-label", t("studio.pattern_of", t(title)));
   select.addEventListener("change", () => save(withFur(key, { pattern: select.value })));
   refreshers.push(() => (select.value = look[key].pattern));
   return select;
@@ -122,9 +127,9 @@ function patternControl({ key, title }) {
 function partSection(part) {
   const controls = colorControls(part);
   if (part.fur) controls.push(patternControl(part));
-  const legend = element("legend", { textContent: part.title });
+  const legend = element("legend", { textContent: t(part.title) });
   if (part.dogTitle) {
-    refreshers.push(() => (legend.textContent = pet === "dog" ? part.dogTitle : part.title));
+    refreshers.push(() => (legend.textContent = t(pet === "dog" ? part.dogTitle : part.title)));
   }
   return element("fieldset", {}, [
     legend,
@@ -157,7 +162,7 @@ function coatButton(label, choose) {
 }
 
 function petButton([value, label]) {
-  const button = element("button", { type: "button", className: "coat", textContent: label });
+  const button = element("button", { type: "button", className: "coat", textContent: t(label) });
   button.addEventListener("click", () => send("set_pet", { pet: value }));
   refreshers.push(() => button.setAttribute("aria-pressed", pet === value));
   return button;
@@ -167,10 +172,10 @@ function petButton([value, label]) {
 function coatRow([value], presets) {
   const buttons = presets
     .filter(([owner]) => owner === value)
-    .map(([, label, preset]) => coatButton(label, () => preset));
+    .map(([, label, preset]) => coatButton(t(label), () => preset));
   const row = element("div", { className: "row" }, [
     ...buttons,
-    coatButton("Personalizado", () => custom),
+    coatButton(t("studio.custom"), () => custom),
   ]);
   refreshers.push(() => (row.hidden = pet !== value || (value === "dog" && Boolean(chosenBreed()))));
   return row;
@@ -187,16 +192,16 @@ function breedControls() {
   const select = element("select", { id: "breed" });
   select.addEventListener("change", () => send("set_breed", { id: select.value || null }));
   const node = element("div", { className: "row" }, [
-    element("label", { htmlFor: select.id, textContent: "Raça" }),
+    element("label", { htmlFor: select.id, textContent: t("studio.breed") }),
     select,
   ]);
   let listed;
   refreshers.push(() => {
     if (listed !== breeds) {
       listed = breeds;
-      const options = [{ id: "", name: "Vira-lata" }, ...breeds];
+      const options = [{ id: "", name: t("studio.mutt") }, ...breeds];
       select.replaceChildren(
-        ...options.map(({ id, name }) => element("option", { value: id, textContent: name })),
+        ...options.map(({ id, name }) => element("option", { value: id, textContent: local(name) })),
       );
     }
     select.value = chosenBreed()?.id ?? "";
@@ -214,10 +219,10 @@ function breedCoatRow() {
     if (shown !== chosen) {
       shown = chosen;
       const coats = (chosen?.coats ?? []).map(({ name, look: coat }) => [
-        lookButton(name, () => send("set_coat", { look: coat })),
+        lookButton(local(name), () => send("set_coat", { look: coat })),
         () => coat,
       ]);
-      buttons = [...coats, [lookButton("Personalizado", () => save(custom)), () => custom]];
+      buttons = [...coats, [lookButton(t("studio.custom"), () => save(custom)), () => custom]];
       row.replaceChildren(...buttons.map(([button]) => button));
     }
     buttons.forEach(([button, offered]) => markOffered(button, offered()));
@@ -265,13 +270,16 @@ async function installMod() {
   try {
     if (await window.__TAURI__.core.invoke("install_mod")) await loadFromMods();
   } catch (error) {
-    report(error, "instalar o mod");
+    report(error, "studio.install_failed");
   }
 }
 
 async function start() {
   const { core, event } = window.__TAURI__;
   cat = await loadCat(document.getElementById("preview"));
+  const first = await core.invoke("current_settings");
+  await loadTexts(first.locale);
+  translatePage();
   const presets = await core.invoke("look_presets");
   document.getElementById("pets").append(...PETS.map(petButton));
   document.getElementById("pets").after(breedControls());

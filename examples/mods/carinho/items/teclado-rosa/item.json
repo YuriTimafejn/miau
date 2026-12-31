@@ -1,5 +1,5 @@
 {
-  "name": "Teclado rosa",
+  "name": {"pt": "Teclado rosa", "en": "Pink keyboard", "es": "Teclado rosa", "it": "Tastiera rosa", "fr": "Clavier rose"},
   "slot": "keyboard",
-  "colors": [{ "key": "main", "label": "Caixa", "default": "#f4a6c0" }]
+  "colors": [{ "key": "main", "label": {"pt": "Caixa", "en": "Case", "es": "Carcasa", "it": "Scocca", "fr": "Boîtier"}, "default": "#f4a6c0" }]
 }

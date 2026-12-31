@@ -6,8 +6,9 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::drawing;
-use crate::item::{ItemError, is_plain_name};
+use crate::item::is_plain_name;
 use crate::look::{Color, Fur, Look, Pattern};
+use crate::text::{LocalText, Message};
 
 /// The drawings of a breed: each is `<part>.svg`, and goes where the art of the pet has that part.
 pub const BREED_PARTS: [&str; 7] = [
@@ -25,13 +26,13 @@ const MAX_COATS: usize = 8;
 
 #[derive(Deserialize)]
 struct Manifest {
-    name: String,
+    name: LocalText,
     coats: Vec<CoatFile>,
 }
 
 #[derive(Deserialize)]
 struct CoatFile {
-    name: String,
+    name: LocalText,
     ears: Color,
     body: Color,
     tail_tip: Color,
@@ -42,7 +43,7 @@ struct CoatFile {
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Coat {
-    pub name: String,
+    pub name: LocalText,
     pub look: Look,
 }
 
@@ -50,7 +51,7 @@ pub struct Coat {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Breed {
     pub id: String,
-    pub name: String,
+    pub name: LocalText,
     /// The first is the one the dog gets when the breed is chosen.
     pub coats: Vec<Coat>,
     /// By part name. A part without a drawing is empty.
@@ -84,18 +85,17 @@ impl Breed {
         id: &str,
         manifest: &str,
         drawings: &BTreeMap<String, String>,
-    ) -> Result<Self, ItemError> {
-        let refuse = |reason: String| Err(ItemError(reason));
+    ) -> Result<Self, Message> {
         if !is_plain_name(id) {
-            return refuse("o nome da pasta deve ter só letras minúsculas, números e hífen".into());
+            return Err(Message::new("error.bad_name"));
         }
         let manifest: Manifest = serde_json::from_str(manifest)
-            .map_err(|error| ItemError(format!("breed.json inválido: {error}")))?;
+            .map_err(|error| Message::invalid_file("breed.json", error))?;
         if manifest.coats.is_empty() || manifest.coats.len() > MAX_COATS {
-            return refuse(format!("a raça precisa de 1 a {MAX_COATS} pelagens"));
+            return Err(Message::new("error.coats").arg(MAX_COATS));
         }
         if let Some(missing) = REQUIRED.iter().find(|part| !drawings.contains_key(**part)) {
-            return refuse(format!("falta o arquivo {missing}.svg"));
+            return Err(Message::new("error.missing_file").arg(format!("{missing}.svg")));
         }
         let mut art = BTreeMap::new();
         for part in BREED_PARTS {
@@ -142,8 +142,8 @@ mod tests {
     #[test]
     fn reads_the_coats_and_the_safe_drawings() {
         let breed = Breed::parse("shiba", &manifest(COAT), &drawings(&REQUIRED)).unwrap();
-        assert_eq!(breed.name, "Shiba");
-        assert_eq!(breed.coats[0].name, "Ruivo");
+        assert_eq!(breed.name, "Shiba".into());
+        assert_eq!(breed.coats[0].name, "Ruivo".into());
         assert_eq!(
             breed.coats[0].look.chest,
             Color::try_from("#555555".to_string()).unwrap()

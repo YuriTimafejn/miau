@@ -1,5 +1,5 @@
 {
-  "name": "Laço",
+  "name": {"pt": "Laço", "en": "Bow", "es": "Lazo", "it": "Fiocco", "fr": "Nœud"},
   "slot": "head",
-  "colors": [{ "key": "main", "label": "Laço", "default": "#e8588a" }]
+  "colors": [{ "key": "main", "label": {"pt": "Laço", "en": "Bow", "es": "Lazo", "it": "Fiocco", "fr": "Nœud"}, "default": "#e8588a" }]
 }

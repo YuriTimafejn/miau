@@ -1,131 +1,136 @@
 # MiAu
 
-Pet de mesa, gato ou cachorro, que digita junto com você. Windows, macOS e Linux (X11).
+[English](README.md) · [Português](README.pt-BR.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Français](README.fr.md)
 
-![Os pets do MiAu: gatos, o vira-lata caramelo, as cinco raças e um gato dormindo](docs/images/pets.png)
+> This translation was made by AI. The original text is the [Portuguese one](README.pt-BR.md). The
+> translations inside the app were also made by AI.
 
-> **Este projeto é uma réplica do conceito do [Little One](https://xiaozhilittleone.com/).**
-> Visite e prestigie o projeto original: a ideia é dele.
+A desktop pet, cat or dog, that types along with you. Windows, macOS and Linux (X11).
+
+![The MiAu pets: cats, the caramel mutt, the five breeds and a sleeping cat](docs/images/pets.png)
+
+> **This project is a replica of the concept of [Little One](https://xiaozhilittleone.com/).**
+> Please visit and support the original project: the idea is theirs.
 >
-> O MiAu foi um teste de uso de agentes de IA para desenvolver um aplicativo. Ele não tem ligação
-> com o Little One nem com quem o criou, e não usa código nem arte do original.
+> MiAu was a test of using AI agents to develop an application. It has no connection with Little One
+> or its creator, and it uses no code or art from the original.
 
 ## Downloads
 
-Para usar o MiAu, baixe o arquivo do seu computador e abra. Não precisa compilar nada.
+To use MiAu, download the file for your computer and open it. There is nothing to compile.
 
-| Seu computador | Baixe |
+| Your computer | Download |
 |---|---|
-| Windows 10 ou mais novo | [MiAu para Windows](../../releases/latest/download/MiAu-windows.exe) |
-| Mac com chip Apple (M1 em diante) | [MiAu para Mac Apple](../../releases/latest/download/MiAu-mac-apple.dmg) |
-| Mac com processador Intel | [MiAu para Mac Intel](../../releases/latest/download/MiAu-mac-intel.dmg) |
+| Windows 10 or newer | [MiAu for Windows](../../releases/latest/download/MiAu-windows.exe) |
+| Mac with Apple chip (M1 or later) | [MiAu for Apple Mac](../../releases/latest/download/MiAu-mac-apple.dmg) |
+| Mac with Intel processor | [MiAu for Intel Mac](../../releases/latest/download/MiAu-mac-intel.dmg) |
 | Ubuntu, Debian, Mint | [MiAu .deb](../../releases/latest/download/MiAu-linux.deb) |
 | Fedora, openSUSE | [MiAu .rpm](../../releases/latest/download/MiAu-linux.rpm) |
-| Outro Linux | [MiAu AppImage](../../releases/latest/download/MiAu-linux.AppImage) |
+| Other Linux | [MiAu AppImage](../../releases/latest/download/MiAu-linux.AppImage) |
 
-No Mac, para saber o chip: menu da maçã → "Sobre Este Mac".
+On a Mac, to find the chip: Apple menu → "About This Mac".
 
-O sistema avisa que o autor é desconhecido, porque o instalador não tem certificado pago.
+Your system warns that the author is unknown, because the installer has no paid certificate.
 
-- **Windows:** na tela "O Windows protegeu o seu computador", clique em "Mais informações" e em
-  "Executar assim mesmo".
-- **Mac:** o sistema pede duas permissões. Siga o passo a passo em
-  [Permissões no Mac](#permissões-no-mac).
-- **Linux:** precisa de Ubuntu 22.04, Debian 12 ou mais novo, em sessão X11. No Wayland, o sistema não entrega as teclas de outras janelas.
-  No AppImage, marque o arquivo como executável antes de abrir.
+- **Windows:** on the "Windows protected your PC" screen, click "More info" and then "Run anyway".
+- **Mac:** the system asks for two permissions. Follow [Permissions on Mac](#permissions-on-mac).
+- **Linux:** needs Ubuntu 22.04, Debian 12 or newer, in an X11 session. On Wayland, the system does
+  not give out the keys of other windows. For the AppImage, mark the file as executable first.
 
 ### Mods
 
-Os mods de exemplo já vêm no app, desligados. No pet, clique com o botão direito, escolha
-"Personalizar pet…" e marque o mod em **Mods**.
+The example mods come with the app, turned off. Right-click the pet, choose "Customize pet…" and
+tick the mod under **Mods**.
 
-Para usar um mod de outra pessoa, clique em **Instalar mod…** e escolha o arquivo `.zip`. Instale
-somente mods de quem você confia. Para as raças: ligue o mod **Raças**, clique em **Cachorro** e
-escolha em **Raça**.
+To use someone else's mod, click **Install mod…** and choose the `.zip` file. Install only mods from
+people you trust. For the breeds: turn on the **Breeds** mod, click **Dog** and choose under
+**Breed**.
 
-## Permissões no Mac
+## Permissions on Mac
 
-O MiAu não tem certificado pago da Apple. Por isso o Mac pede sua autorização, uma vez.
+MiAu has no paid Apple certificate. So the Mac asks for your approval, once. The pictures below are
+from a Mac in Portuguese.
 
-**1. Abrir o app.** Abra o `.dmg`, arraste o MiAu para Aplicativos e abra. O Mac avisa que o item
-não foi aberto. Clique em **OK**, e não em "Mover para o Lixo".
+**1. Open the app.** Open the `.dmg`, drag MiAu to Applications and open it. The Mac says the item
+was not opened. Click **Done** or **OK**, not "Move to Trash".
 
-**2. Liberar o app.** Abra o menu da maçã → Ajustes do Sistema → Privacidade e Segurança. Desça até
-"Segurança" e clique em **Abrir Mesmo Assim**.
+**2. Allow the app.** Open the Apple menu → System Settings → Privacy & Security. Scroll down to
+"Security" and click **Open Anyway**.
 
-<img src="docs/images/mac-ajustes.png" width="560" alt="Ajustes do Sistema, Privacidade e Segurança, com o botão Abrir Mesmo Assim">
+<img src="docs/images/mac-ajustes.png" width="560" alt="System Settings, Privacy & Security, with the Open Anyway button">
 
-**3. Confirmar.** Clique outra vez em **Abrir Mesmo Assim**.
+**3. Confirm.** Click **Open Anyway** again.
 
-<img src="docs/images/mac-confirmar.png" width="220" alt="Aviso Abrir o Item MiAu, com o botão Abrir Mesmo Assim">
+<img src="docs/images/mac-confirmar.png" width="220" alt="Open MiAu dialog, with the Open Anyway button">
 
-**4. Permitir as teclas.** Para o pet digitar junto, o MiAu precisa saber que uma tecla foi apertada.
-Clique em **Abrir Ajustes do Sistema** e ligue o MiAu em "Monitoramento de Entrada". Feche o MiAu
-(pelo ícone da patinha) e abra de novo.
+**4. Allow the keys.** To type along, MiAu needs to know that a key was pressed. Click **Open System
+Settings** and turn MiAu on under "Input Monitoring". Quit MiAu (from the paw icon) and open it again.
 
-<img src="docs/images/mac-teclas.png" width="420" alt="Aviso Recebimento de Acionamento de Tecla, com o botão Abrir Ajustes do Sistema">
+<img src="docs/images/mac-teclas.png" width="420" alt="Keystroke Receiving dialog, with the Open System Settings button">
 
-Veja em [Privacidade](#privacidade) o que o app faz com as teclas.
+See [Privacy](#privacy) for what the app does with the keys.
 
-**Depois de atualizar o MiAu,** o Mac pode pedir tudo de novo. Se o pet não digitar com a permissão
-já ligada, remova o MiAu da lista de "Monitoramento de Entrada" (botão −) e abra o app.
+**After updating MiAu,** the Mac may ask for all of this again. If the pet does not type although the
+permission is on, remove MiAu from the "Input Monitoring" list (− button) and open the app.
 
-### O pet parou de digitar no Mac
+### The pet stopped typing on Mac
 
-O Mac pode deixar de entregar o teclado e o mouse ao MiAu, mesmo com o MiAu ligado em
-"Monitoramento de Entrada". O pet dorme e não acorda. Depois de um minuto de uso, ele avisa em um
-balão. Para resolver:
+The Mac may stop giving the keyboard and mouse to MiAu, even with MiAu turned on under "Input
+Monitoring". The pet falls asleep and does not wake up. After one minute of use, it warns you in a
+balloon. To fix it:
 
-1. Feche o MiAu pelo ícone da patinha.
-2. Abra Ajustes do Sistema → Privacidade e Segurança → Monitoramento de Entrada.
-3. Selecione o MiAu e clique em **−** para remover. Só desligar e ligar não basta.
-4. Clique em **+** e escolha o MiAu em Aplicativos.
-5. Abra o MiAu de novo.
+1. Quit MiAu from the paw icon.
+2. Open System Settings → Privacy & Security → Input Monitoring.
+3. Select MiAu and click **−** to remove it. Turning it off and on is not enough.
+4. Click **+** and choose MiAu in Applications.
+5. Open MiAu again.
 
 ## Logs
 
-Se algo falhar, clique na patinha → **Abrir pasta de logs** e envie o arquivo. O log fica só no seu
-computador e tem no máximo 1 MB. Ele registra abertura, fechamento, erros e a volta do computador
-após uma pausa. Ele não registra teclas, contagem de teclas nem a posição do mouse.
+If something fails, click the paw → **Open log folder** and send the file. The log stays on your
+computer only and takes at most 1 MB. It records opening, closing, errors and the computer coming
+back from a pause. It records no keys, no key counts and no mouse position.
 
-## O que o pet faz
+## What the pet does
 
-- Digita quando você digita e usa o mouse dele quando você usa o seu.
-- Segue o ponteiro com os olhos e deita no teclado após 30 s sem uso.
-- É gato ou cachorro, com cor e padrão por parte do corpo.
-- Veste gorro, óculos, gravata e suéter. Teclado e mouse também se trocam.
-- Aceita mods em Rust, JavaScript e Python, ou só com desenhos.
+- Types when you type and uses its mouse when you use yours.
+- Follows the pointer with its eyes and lies on the keyboard after 30 s without use.
+- Is a cat or a dog, with colour and pattern for each part of the body.
+- Wears a beanie, glasses, bow tie and sweater. Keyboard and mouse can be changed too.
+- Takes mods in Rust, JavaScript and Python, or made of drawings only.
+- Speaks English, Portuguese, Spanish, Italian and French. It follows the language of your system.
+  To change it, use **Language** in the menu. With any other system language, it opens in English.
 
-## Privacidade
+## Privacy
 
-Para digitar junto, o MiAu lê o teclado e o mouse do computador todo. O nome da tecla serve somente
-para escolher a pata. Ele não é guardado, nem registrado, nem enviado. O app não usa a rede. Um mod
-não recebe as teclas nem a posição do ponteiro, e não tem acesso à rede nem a arquivos.
+To type along, MiAu reads the keyboard and mouse of the whole computer. The name of a key is used
+only to choose the paw. It is not kept, recorded or sent. The app does not use the network. A mod
+receives neither the keys nor the pointer position, and has no access to the network or to files.
 
-## Uso
+## Use
 
-- Arraste com o botão esquerdo para mover.
-- Passe o mouse sobre a cabeça por um instante para fazer carinho.
-- Clique com o botão direito, ou no ícone da bandeja, para abrir o menu.
-- Em "Personalizar pet…", escolha gato ou cachorro e a cor e o padrão de cada parte.
-  "Personalizado" volta à sua última pintura.
-- Na mesma janela, vista o pet, pinte cada peça e ligue os mods.
-- Com "Clique atravessa" ligado, use a bandeja para desligar.
+- Drag with the left button to move it.
+- Hover over its head for a moment to pet it.
+- Right-click it, or use the tray icon, to open the menu.
+- In "Customize pet…", choose cat or dog and the colour and pattern of each part. "Custom" brings
+  back your last painting.
+- In the same window, dress the pet, dye each piece and turn mods on.
+- With "Click-through" on, use the tray icon to turn it off.
 
-As opções e a posição ficam em `settings.json`, na pasta de configuração do app:
+The options and position are kept in `settings.json`, in the configuration folder of the app:
 
-| Sistema | Pasta |
+| System | Folder |
 |---|---|
 | Linux | `~/.config/br.com.miau.app/` |
 | Windows | `%APPDATA%\br.com.miau.app\` |
 | macOS | `~/Library/Application Support/br.com.miau.app/` |
 
-## Rodar a partir do código
+## Running from source
 
-### O que é necessário
+### What you need
 
-Em todos os sistemas: [Git](https://git-scm.com), [Rust](https://rustup.rs) estável e
-[Node.js](https://nodejs.org) (o build usa a versão 24).
+On every system: [Git](https://git-scm.com), stable [Rust](https://rustup.rs) and
+[Node.js](https://nodejs.org) (the build uses version 24).
 
 - **Debian/Ubuntu:**
 
@@ -133,62 +138,64 @@ Em todos os sistemas: [Git](https://git-scm.com), [Rust](https://rustup.rs) est�
         libayatana-appindicator3-dev librsvg2-dev libxtst-dev libxi-dev
 
 - **Windows:** [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/),
-  com "Desenvolvimento para desktop com C++". O WebView2 já vem no Windows 10 (1803) e mais novos.
+  with "Desktop development with C++". WebView2 already comes with Windows 10 (1803) and newer.
 - **macOS:** `xcode-select --install`.
 
-Outras distribuições Linux: veja os
-[pré-requisitos do Tauri](https://v2.tauri.app/start/prerequisites/).
+Other Linux distributions: see the
+[Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 
-### Rodar
+### Run
 
     git clone https://github.com/YuriTimafejn/miau.git
     cd miau
     npm install
     npm run tauri dev
 
-### Compilar os instaladores
+### Build the installers
 
     npm run tauri build
 
-Os mods de exemplo vão dentro do app. Os que têm lógica precisam ser compilados antes, como explica
-[docs/mods.md](docs/mods.md). Sem isso, o app compila sem eles e avisa.
+The example mods go inside the app. Those with logic must be compiled first, as
+[docs/mods.en.md](docs/mods.en.md) explains. Otherwise the app builds without them and says so.
 
-O app compilado e os instaladores ficam em `target/release/`, os instaladores em `bundle/`. Cada
-sistema gera somente os próprios instaladores.
+The built app and the installers are in `target/release/`, the installers under `bundle/`. Each
+system builds only its own installers.
 
-### Testes
+### Tests
 
     cargo test -p miau-core -p miau-host
     npm test
 
 ## Mods
 
-Um mod é uma pasta. Ele pode trazer itens, raças de cachorro e lógica. Todo mod começa desligado.
-Os exemplos abaixo vêm no app. Os seus vão para a pasta `mods/`, na pasta de configuração, pelo
-botão **Instalar mod…** ou copiando a pasta. Um mod seu com o nome de um exemplo toma o lugar dele.
+A mod is a folder. It can bring items, dog breeds and logic. Every mod starts off. The examples below
+come with the app. Yours go into the `mods/` folder, inside the configuration folder, with the
+**Install mod…** button or by copying the folder. A mod of yours with the name of an example takes its
+place.
 
-| Exemplo | O que faz | Linguagem |
+| Example | What it does | Language |
 |---|---|---|
-| [`racas`](examples/mods/racas) | cinco raças de cachorro | só desenhos |
-| [`carinho`](examples/mods/carinho) | o carinho veste um laço | Rust |
-| [`curtindo-um-som`](examples/mods/curtindo-um-som) | fones de ouvido e dança | Rust |
-| [`contador`](examples/mods/contador) | comemora a cada 100 teclas | JavaScript |
-| [`pausa`](examples/mods/pausa) | pede uma pausa | Python |
+| [`racas`](examples/mods/racas) | five dog breeds | drawings only |
+| [`carinho`](examples/mods/carinho) | petting puts on a bow | Rust |
+| [`curtindo-um-som`](examples/mods/curtindo-um-som) | headphones and dancing | Rust |
+| [`contador`](examples/mods/contador) | celebrates every 100 keys | JavaScript |
+| [`pausa`](examples/mods/pausa) | asks for a break | Python |
 
-- [Como criar mods](docs/mods.md): formato, avisos, pedidos, limites e como compilar.
-- [Como criar itens](docs/items.md): roupas, acessórios, teclado e mouse.
+- [How to make mods](docs/mods.en.md): format, events, requests, limits and how to compile.
+- [How to make items](docs/items.en.md): clothes, accessories, keyboard and mouse.
 
-## Estrutura
+## Structure
 
-- `core/`: comportamento do pet, sem janela nem sistema operacional.
-- `src-tauri/`: janela, leitura de teclado e mouse.
-- `src/`: telas. `src/art/cat.svg` é a arte do gato e do cachorro. Os grupos `feline` e `canine` são
-  o que muda entre eles. Quem editar a arte mantém os `id` das camadas e os grupos `wear`.
-- `items/`: as roupinhas, os acessórios, o teclado e o mouse do app.
-- `host/`: roda a lógica dos mods, isolada.
-- `examples/mods/`: os mods de exemplo, que vão dentro do app.
-- `scripts/`: junta os mods de exemplo antes de compilar.
+- `core/`: behaviour of the pet, with no window or operating system.
+- `src-tauri/`: window, keyboard and mouse reading.
+- `src/`: screens. `src/art/cat.svg` is the art of the cat and the dog. The `feline` and `canine`
+  groups are what differs between them. Whoever edits the art keeps the layer `id`s and the `wear`
+  groups. The texts of each language are in `src/i18n/`.
+- `items/`: the clothes, accessories, keyboard and mouse of the app.
+- `host/`: runs the logic of the mods, isolated.
+- `examples/mods/`: the example mods, which go inside the app.
+- `scripts/`: gathers the example mods before building.
 
-## Licença
+## License
 
-[MIT](LICENSE). Você pode usar, copiar, alterar e distribuir, mantendo o aviso de direitos autorais.
+[MIT](LICENSE). You can use, copy, change and distribute it, keeping the copyright notice.

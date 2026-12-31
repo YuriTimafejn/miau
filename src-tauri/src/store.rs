@@ -5,12 +5,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::{fs, io};
 
-use miau_core::Settings;
+use miau_core::{Language, Message, Settings};
 
 pub(crate) struct Store {
     file: PathBuf,
     settings: Mutex<Settings>,
     changed: AtomicBool,
+    system_language: Language,
 }
 
 impl Store {
@@ -20,6 +21,8 @@ impl Store {
             settings: Mutex::new(load(&file)),
             file,
             changed: AtomicBool::new(false),
+            system_language: sys_locale::get_locale()
+                .map_or(Language::En, |tag| Language::from_tag(&tag)),
         }
     }
 
@@ -29,6 +32,16 @@ impl Store {
 
     pub(crate) fn settings(&self) -> Settings {
         self.lock().clone()
+    }
+
+    /// The one the person chose, or else the one of the system.
+    pub(crate) fn language(&self) -> Language {
+        self.lock().language.unwrap_or(self.system_language)
+    }
+
+    /// A message in the language in use.
+    pub(crate) fn say(&self, message: &Message) -> String {
+        message.in_language(self.language())
     }
 
     /// Changes the settings in memory. `save_changes` writes them later.

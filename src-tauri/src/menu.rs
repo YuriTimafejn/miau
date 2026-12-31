@@ -1,6 +1,11 @@
 //! The menu of the tray icon, also opened by a right click on the cat.
+//!
+//! Another language makes the menu again: on Linux, the title of a submenu cannot be
+//! changed once it is shown.
 
-use miau_core::{Choice, Opacity, Settings, Size, Style};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+use miau_core::{Choice, Language, Opacity, Settings, Size, Style};
 use tauri::menu::{CheckMenuItem, Menu, MenuEvent, MenuId, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::TrayIconBuilder;
 use tauri::{App, AppHandle, Manager, State, WebviewWindow, Wry};
@@ -10,29 +15,31 @@ use crate::store::Store;
 use crate::studio;
 use crate::window;
 
+const TRAY: &str = "miau";
 const QUIT: &str = "quit";
 const CUSTOMIZE: &str = "customize";
 const LOGS: &str = "logs";
 
+/// A choice and the key of its text.
 type Entry = (Choice, &'static str);
 
 const SIZES: &[Entry] = &[
-    (Choice::Size(Size::Small), "Pequeno"),
-    (Choice::Size(Size::Medium), "Médio"),
-    (Choice::Size(Size::Large), "Grande"),
+    (Choice::Size(Size::Small), "menu.small"),
+    (Choice::Size(Size::Medium), "menu.medium"),
+    (Choice::Size(Size::Large), "menu.large"),
 ];
-const OPACITIES: &[Entry] = &[
+const OPACITIES: &[(Choice, &str)] = &[
     (Choice::Opacity(Opacity::Full), "100%"),
     (Choice::Opacity(Opacity::ThreeQuarters), "75%"),
     (Choice::Opacity(Opacity::Half), "50%"),
 ];
 const STYLES: &[Entry] = &[
-    (Choice::Style(Style::Vector), "Vetor"),
-    (Choice::Style(Style::Pixel), "Pixel art"),
+    (Choice::Style(Style::Vector), "menu.vector"),
+    (Choice::Style(Style::Pixel), "menu.pixel"),
 ];
 const SWITCHES: &[Entry] = &[
-    (Choice::ClickThrough, "Clique atravessa"),
-    (Choice::Visible, "Mostrar pet"),
+    (Choice::ClickThrough, "menu.click_through"),
+    (Choice::Visible, "menu.show_pet"),
 ];
 
 pub(crate) struct CatMenu {
@@ -40,47 +47,92 @@ pub(crate) struct CatMenu {
     items: Vec<(Choice, CheckMenuItem<Wry>)>,
 }
 
+/// The menu in use.
+pub(crate) struct CurrentMenu(Mutex<CatMenu>);
+
+impl CurrentMenu {
+    fn lock(&self) -> MutexGuard<'_, CatMenu> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// Puts a menu together.
+struct Builder<'a> {
+    app: &'a AppHandle,
+    settings: Settings,
+    language: Language,
+    items: Vec<(Choice, CheckMenuItem<Wry>)>,
+}
+
+impl Builder<'_> {
+    fn item(&self, id: &str, key: &'static str) -> tauri::Result<MenuItem<Wry>> {
+        MenuItem::with_id(self.app, id, self.language.text(key), true, None::<&str>)
+    }
+
+    /// `text` is shown as it is, for what is the same in every language.
+    fn fixed(&mut self, choice: Choice, text: &str) -> tauri::Result<CheckMenuItem<Wry>> {
+        let checked = self.settings.is_selected(choice);
+        let item = CheckMenuItem::new(self.app, text, true, checked, None::<&str>)?;
+        self.items.push((choice, item.clone()));
+        Ok(item)
+    }
+
+    fn check(&mut self, (choice, key): Entry) -> tauri::Result<CheckMenuItem<Wry>> {
+        self.fixed(choice, self.language.text(key))
+    }
+
+    fn submenu(&self, key: &'static str) -> tauri::Result<Submenu<Wry>> {
+        Submenu::new(self.app, self.language.text(key), true)
+    }
+
+    /// Each language is named in itself, so that it can be found from any other.
+    fn languages(&mut self) -> tauri::Result<Submenu<Wry>> {
+        let submenu = self.submenu("menu.language")?;
+        submenu.append(&self.check((Choice::Language(None), "menu.system_language"))?)?;
+        for language in Language::ALL {
+            let choice = Choice::Language(Some(language));
+            submenu.append(&self.fixed(choice, language.own_name())?)?;
+        }
+        Ok(submenu)
+    }
+}
+
 impl CatMenu {
-    fn build(app: &App, settings: &Settings) -> tauri::Result<Self> {
-        let menu = Menu::new(app)?;
-        menu.append(&MenuItem::with_id(
+    fn build(app: &AppHandle) -> tauri::Result<Self> {
+        let store = app.state::<Store>();
+        let mut builder = Builder {
             app,
-            CUSTOMIZE,
-            "Personalizar pet…",
-            true,
-            None::<&str>,
-        )?)?;
-        let mut items = Vec::new();
-        let mut check = |(choice, label): Entry| -> tauri::Result<CheckMenuItem<Wry>> {
-            let item =
-                CheckMenuItem::new(app, label, true, settings.is_selected(choice), None::<&str>)?;
-            items.push((choice, item.clone()));
-            Ok(item)
+            settings: store.settings(),
+            language: store.language(),
+            items: Vec::new(),
         };
-        for (title, entries) in [
-            ("Tamanho", SIZES),
-            ("Opacidade", OPACITIES),
-            ("Estilo", STYLES),
-        ] {
-            let submenu = Submenu::new(app, title, true)?;
-            for &entry in entries {
-                submenu.append(&check(entry)?)?;
-            }
+        let menu = Menu::new(app)?;
+        menu.append(&builder.item(CUSTOMIZE, "menu.customize")?)?;
+        let size = builder.submenu("menu.size")?;
+        for &entry in SIZES {
+            size.append(&builder.check(entry)?)?;
+        }
+        let opacity = builder.submenu("menu.opacity")?;
+        for &(choice, percent) in OPACITIES {
+            opacity.append(&builder.fixed(choice, percent)?)?;
+        }
+        let style = builder.submenu("menu.style")?;
+        for &entry in STYLES {
+            style.append(&builder.check(entry)?)?;
+        }
+        for submenu in [size, opacity, style, builder.languages()?] {
             menu.append(&submenu)?;
         }
         for &entry in SWITCHES {
-            menu.append(&check(entry)?)?;
+            menu.append(&builder.check(entry)?)?;
         }
         menu.append(&PredefinedMenuItem::separator(app)?)?;
-        menu.append(&MenuItem::with_id(
-            app,
-            LOGS,
-            "Abrir pasta de logs",
-            true,
-            None::<&str>,
-        )?)?;
-        menu.append(&MenuItem::with_id(app, QUIT, "Sair", true, None::<&str>)?)?;
-        Ok(CatMenu { menu, items })
+        menu.append(&builder.item(LOGS, "menu.logs")?)?;
+        menu.append(&builder.item(QUIT, "menu.quit")?)?;
+        Ok(CatMenu {
+            menu,
+            items: builder.items,
+        })
     }
 
     fn choice(&self, id: &MenuId) -> Option<Choice> {
@@ -97,14 +149,14 @@ impl CatMenu {
 }
 
 pub(crate) fn create(app: &App) -> tauri::Result<()> {
-    let menu = CatMenu::build(app, &app.state::<Store>().settings())?;
-    TrayIconBuilder::with_id("miau")
+    let menu = CatMenu::build(app.handle())?;
+    TrayIconBuilder::with_id(TRAY)
         // macOS paints the shape in the colour of its menu bar; others show it as drawn.
         .icon_templated(tauri::include_image!("icons/tray.png"))
         .menu(&menu.menu)
         .tooltip("MiAu")
         .build(app)?;
-    app.manage(menu);
+    app.manage(CurrentMenu(Mutex::new(menu)));
     app.on_menu_event(choose);
     Ok(())
 }
@@ -122,29 +174,48 @@ fn choose(app: &AppHandle, event: MenuEvent) {
         diagnostics::open_folder(app);
         return;
     }
-    let menu = app.state::<CatMenu>();
-    let Some(choice) = menu.choice(event.id()) else {
+    let current = app.state::<CurrentMenu>();
+    let choice = current.lock().choice(event.id());
+    let Some(choice) = choice else {
         return;
     };
     let settings = app
         .state::<Store>()
         .change(|settings| settings.apply(choice));
-    if let Err(error) = refresh(app, &menu, &settings) {
+    if let Err(error) = refresh(app, &settings, choice) {
         log::error!("could not apply the menu choice: {error}");
     }
 }
 
-fn refresh(app: &AppHandle, menu: &CatMenu, settings: &Settings) -> tauri::Result<()> {
-    menu.mark(settings)?;
+fn refresh(app: &AppHandle, settings: &Settings, choice: Choice) -> tauri::Result<()> {
+    if matches!(choice, Choice::Language(_)) {
+        replace(app)?;
+        studio::retitle(app)?;
+    } else {
+        app.state::<CurrentMenu>().lock().mark(settings)?;
+    }
     let window = app
         .get_webview_window(window::CAT)
         .ok_or(tauri::Error::WindowNotFound)?;
     window::apply(&window, settings)
 }
 
+/// Makes the menu again, in the language in use.
+fn replace(app: &AppHandle) -> tauri::Result<()> {
+    let menu = CatMenu::build(app)?;
+    if let Some(tray) = app.tray_by_id(TRAY) {
+        tray.set_menu(Some(menu.menu.clone()))?;
+    }
+    *app.state::<CurrentMenu>().lock() = menu;
+    Ok(())
+}
+
 #[tauri::command]
-pub(crate) fn open_menu(window: WebviewWindow, menu: State<'_, CatMenu>) -> Result<(), String> {
-    window
-        .popup_menu(&menu.menu)
-        .map_err(|error| error.to_string())
+pub(crate) fn open_menu(
+    window: WebviewWindow,
+    current: State<'_, CurrentMenu>,
+) -> Result<(), String> {
+    // Not locked while it is open: choosing from it reads the menu again.
+    let menu = current.lock().menu.clone();
+    window.popup_menu(&menu).map_err(|error| error.to_string())
 }

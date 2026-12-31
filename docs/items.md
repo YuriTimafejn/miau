@@ -1,5 +1,7 @@
 # Como criar roupinhas, acessórios, teclados e mouses
 
+[English](items.en.md) · Português
+
 Um item é uma pasta. O nome da pasta é o identificador: letras minúsculas, números e hífen.
 
 ```
@@ -25,6 +27,7 @@ Os itens do app, em [`items/`](../items), usam este formato. Comece por um deles
 ```
 
 - `slot`: `head`, `face`, `neck`, `body`, `keyboard` ou `mouse`. O gato usa um item em cada lugar.
+- `name` e `label` podem ter [uma versão por idioma](mods.md#textos-em-vários-idiomas).
 - `keyboard` e `mouse` substituem o desenho padrão. Eles usam somente `awake.svg`, porque são iguais
   com o gato dormindo. Para acender algo numa tecla ou num clique, dê a uma forma
   `class="light-left"` ou `class="light-right"`. As luzes do desenho padrão somem junto com ele.

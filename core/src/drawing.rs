@@ -3,7 +3,7 @@
 
 use roxmltree::{Document, Node};
 
-use crate::item::ItemError;
+use crate::text::Message;
 
 const SVG: &str = "http://www.w3.org/2000/svg";
 const MAX_BYTES: usize = 64 * 1024;
@@ -67,34 +67,29 @@ const CLASSES: [&str; 5] = [
 ];
 
 /// The inside of the `<svg>` of `source`.
-pub(crate) fn sanitize(source: &str) -> Result<String, ItemError> {
+pub(crate) fn sanitize(source: &str) -> Result<String, Message> {
     if source.len() > MAX_BYTES {
-        return Err(ItemError("desenho maior que 64 KB".into()));
+        return Err(Message::new("error.drawing_too_big"));
     }
     // The parser refuses a DOCTYPE, and with it the entity tricks.
-    let document =
-        Document::parse(source).map_err(|error| ItemError(format!("SVG inválido: {error}")))?;
+    let document = Document::parse(source).map_err(|error| Message::invalid_file("SVG", error))?;
     let root = document.root_element();
     if root.tag_name().name() != "svg" {
-        return Err(ItemError("o arquivo não é um SVG".into()));
+        return Err(Message::new("error.not_svg"));
     }
     let mut markup = String::new();
     write_children(root, 1, &mut markup)?;
     Ok(markup)
 }
 
-fn write_children(
-    parent: Node<'_, '_>,
-    depth: usize,
-    markup: &mut String,
-) -> Result<(), ItemError> {
+fn write_children(parent: Node<'_, '_>, depth: usize, markup: &mut String) -> Result<(), Message> {
     for node in parent.children().filter(Node::is_element) {
         write_element(node, depth, markup)?;
     }
     Ok(())
 }
 
-fn write_element(node: Node<'_, '_>, depth: usize, markup: &mut String) -> Result<(), ItemError> {
+fn write_element(node: Node<'_, '_>, depth: usize, markup: &mut String) -> Result<(), Message> {
     let name = node.tag_name().name();
     let foreign = node
         .tag_name()
@@ -105,10 +100,10 @@ fn write_element(node: Node<'_, '_>, depth: usize, markup: &mut String) -> Resul
         return Ok(());
     }
     if !SHAPES.contains(&name) {
-        return Err(ItemError(format!("elemento não permitido: <{name}>")));
+        return Err(Message::new("error.element").arg(name));
     }
     if depth > MAX_DEPTH {
-        return Err(ItemError("grupos demais, um dentro do outro".into()));
+        return Err(Message::new("error.too_deep"));
     }
     markup.push('<');
     markup.push_str(name);
@@ -123,7 +118,7 @@ fn write_element(node: Node<'_, '_>, depth: usize, markup: &mut String) -> Resul
     Ok(())
 }
 
-fn write_attributes(node: Node<'_, '_>, markup: &mut String) -> Result<(), ItemError> {
+fn write_attributes(node: Node<'_, '_>, markup: &mut String) -> Result<(), Message> {
     for attribute in node.attributes().filter(|one| one.namespace().is_none()) {
         let (name, value) = (attribute.name(), attribute.value());
         if name == "class" {
@@ -139,7 +134,7 @@ fn write_attributes(node: Node<'_, '_>, markup: &mut String) -> Result<(), ItemE
             continue;
         }
         if !is_plain_value(value) {
-            return Err(ItemError(format!("valor não permitido em {name}")));
+            return Err(Message::new("error.value").arg(name));
         }
         if name == "style" {
             markup.push_str(&format!(r#" style="{}""#, paint_only(value)));

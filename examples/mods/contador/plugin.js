@@ -14,8 +14,18 @@ function on_event() {
   if (keys % STEP !== 0) return;
 
   Host.outputString(
-    JSON.stringify([{ kind: "hearts" }, { kind: "say", text: `Já são ${keys} teclas!` }]),
+    JSON.stringify([{ kind: "hearts" }, { kind: "say", text: cheer(keys) }]),
   );
+}
+
+function cheer(keys) {
+  return {
+    pt: `Já são ${keys} teclas!`,
+    en: `${keys} keys already!`,
+    es: `¡Ya son ${keys} teclas!`,
+    it: `Già ${keys} tasti!`,
+    fr: `Déjà ${keys} touches !`,
+  };
 }
 
 module.exports = { on_event };

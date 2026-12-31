@@ -5,6 +5,13 @@
 import extism
 
 MINUTES_BEFORE_A_BREAK = 50
+BREAK_TIME = {
+    "pt": "Hora de uma pausa!",
+    "en": "Time for a break!",
+    "es": "¡Hora de un descanso!",
+    "it": "È ora di una pausa!",
+    "fr": "C'est l'heure d'une pause !",
+}
 
 
 @extism.plugin_fn
@@ -22,7 +29,7 @@ def on_event():
         return
 
     remember(0)
-    extism.output_json([{"kind": "say", "text": "Hora de uma pausa!"}])
+    extism.output_json([{"kind": "say", "text": BREAK_TIME}])
 
 
 def remember(minutes):

@@ -1,5 +1,7 @@
 # Como criar mods
 
+[English](mods.en.md) · Português
+
 Um mod é uma pasta. O nome da pasta é o identificador: letras minúsculas, números e hífen.
 
 ```
@@ -10,7 +12,7 @@ meu-mod/
   breeds/       raças de cachorro (opcional)
 ```
 
-Copie a pasta para a pasta `mods` do MiAu (dentro da [pasta de configuração](../README.md#uso)) e
+Copie a pasta para a pasta `mods` do MiAu (dentro da [pasta de configuração](../README.pt-BR.md#uso)) e
 reabra a janela "Personalizar pet…". Todo mod começa desligado.
 
 ## Distribuir um mod
@@ -26,8 +28,23 @@ identifica o mod: se você o mudar, a pessoa perde a ativação e as cores escol
 { "api": 1, "name": "Carinho com laço", "author": "MiAu", "description": "O que o mod faz." }
 ```
 
-`api` é a versão dos avisos e pedidos que o mod usa. A mais nova é a `3`, que criou as raças. A `2`
-criou `dance` e `stop_dancing`. Use `1` se o mod não precisa de nada disso. Um MiAu mais antigo recusa um mod de versão maior.
+`api` é a versão dos avisos e pedidos que o mod usa. A mais nova é a `4`, que criou os textos por
+idioma. A `3` criou as raças e a `2` criou `dance` e `stop_dancing`. Use `1` se o mod não precisa de
+nada disso. Um MiAu mais antigo recusa um mod de versão maior.
+
+## Textos em vários idiomas
+
+Um texto pode ser simples ou ter uma versão por idioma:
+
+```json
+{ "api": 4, "name": { "en": "Party", "pt": "Festa" }, "description": "Igual em todos os idiomas." }
+```
+
+- Os idiomas são `pt`, `en`, `es`, `it` e `fr`. Se faltar o idioma da pessoa, aparece o inglês.
+- Vale para `name` e `description` do mod, `name` e `label` dos itens, `name` das raças e das
+  pelagens, e o `text` do pedido `say`.
+- O mod não sabe qual idioma a pessoa usa. Ele manda todos, e o app escolhe.
+- Um mod com textos por idioma declara `"api": 4`.
 
 ## Raças de cachorro
 
@@ -88,7 +105,7 @@ Um mod nunca recebe quais teclas foram digitadas, nem a posição do ponteiro.
 
 | JSON | O que o gato faz |
 |---|---|
-| `{"kind":"say","text":"Oi"}` | balão com até 80 caracteres |
+| `{"kind":"say","text":"Oi"}` | balão com até 80 caracteres. `text` pode ter [uma versão por idioma](#textos-em-vários-idiomas) |
 | `{"kind":"hearts"}` | solta corações |
 | `{"kind":"wear","item":"laco"}` | veste um item da pasta `items` do mod |
 | `{"kind":"take_off","item":"laco"}` | tira o item |

@@ -1,8 +1,8 @@
 {
-  "name": "Suéter",
+  "name": {"pt": "Suéter", "en": "Sweater", "es": "Suéter", "it": "Maglione", "fr": "Pull"},
   "slot": "body",
   "colors": [
-    { "key": "main", "label": "Lã", "default": "#4f9d69" },
-    { "key": "stripe", "label": "Listra", "default": "#f4e285" }
+    { "key": "main", "label": {"pt": "Lã", "en": "Wool", "es": "Lana", "it": "Lana", "fr": "Laine"}, "default": "#4f9d69" },
+    { "key": "stripe", "label": {"pt": "Listra", "en": "Stripe", "es": "Raya", "it": "Riga", "fr": "Rayure"}, "default": "#f4e285" }
   ]
 }

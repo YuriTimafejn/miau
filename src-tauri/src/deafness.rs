@@ -11,7 +11,6 @@ use tauri::{AppHandle, Emitter};
 
 use crate::window;
 
-const WARNING: &str = "Não estou sentindo o teclado. Veja Monitoramento de Entrada.";
 /// The kinds of input that the listener receives.
 const HEARD: [CGEventType; 5] = [
     CGEventType::KeyDown,
@@ -53,7 +52,7 @@ impl Warning {
                 log_permission();
                 // Once per run: the person was told.
                 if !std::mem::replace(&mut self.shown, true) {
-                    notify(app, Some(WARNING));
+                    notify(app, Some("notice.deaf"));
                 }
             }
             Some(HearingChange::Back) => {
@@ -65,9 +64,10 @@ impl Warning {
     }
 }
 
-/// `None` takes the warning away.
-fn notify(app: &AppHandle, text: Option<&str>) {
-    if let Err(error) = app.emit_to(window::CAT, "notice", text) {
+/// The window translates the text of `key`, so that it follows the language. `None` takes
+/// the warning away.
+fn notify(app: &AppHandle, key: Option<&str>) {
+    if let Err(error) = app.emit_to(window::CAT, "notice", key) {
         log::error!("could not show the warning: {error}");
     }
 }

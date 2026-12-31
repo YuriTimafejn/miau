@@ -1,6 +1,18 @@
 {
-  "api": 2,
-  "name": "Curtindo um som",
+  "api": 4,
+  "name": {
+    "pt": "Curtindo um som",
+    "en": "Enjoying music",
+    "es": "Disfrutando la música",
+    "it": "Ascoltando musica",
+    "fr": "En musique"
+  },
   "author": "MiAu",
-  "description": "O gato põe fones de ouvido e balança a cabeça, com notinhas em volta. O MiAu não escuta o seu computador: ligue o mod quando quiser essa cena."
+  "description": {
+    "pt": "O gato põe fones de ouvido e balança a cabeça, com notinhas em volta. O MiAu não escuta o seu computador: ligue o mod quando quiser essa cena.",
+    "en": "The pet puts on headphones and bobs its head, with little notes around. MiAu does not listen to your computer: turn the mod on when you want this scene.",
+    "es": "La mascota se pone auriculares y mueve la cabeza, con notas alrededor. MiAu no escucha tu ordenador: activa el mod cuando quieras esta escena.",
+    "it": "L'animale indossa le cuffie e muove la testa, con note intorno. MiAu non ascolta il tuo computer: attiva la mod quando vuoi questa scena.",
+    "fr": "L'animal met un casque et hoche la tête, entouré de petites notes. MiAu n'écoute pas votre ordinateur : activez le mod quand vous voulez cette scène."
+  }
 }

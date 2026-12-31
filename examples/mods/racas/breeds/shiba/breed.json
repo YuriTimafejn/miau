@@ -2,7 +2,7 @@
   "name": "Shiba",
   "coats": [
     {
-      "name": "Ruivo",
+      "name": {"pt": "Ruivo", "en": "Red", "es": "Rojizo", "it": "Rosso", "fr": "Roux"},
       "ears": "#d9863f",
       "body": "#d9863f",
       "tail_tip": "#f7e6cc",
@@ -11,7 +11,7 @@
       "eyes": "#3b261c"
     },
     {
-      "name": "Preto e caramelo",
+      "name": {"pt": "Preto e caramelo", "en": "Black and tan", "es": "Negro y fuego", "it": "Nero focato", "fr": "Noir et feu"},
       "ears": "#3f3b47",
       "body": "#3f3b47",
       "tail_tip": "#e9cfa4",
@@ -20,7 +20,7 @@
       "eyes": "#b07a34"
     },
     {
-      "name": "Creme",
+      "name": {"pt": "Creme", "en": "Cream", "es": "Crema", "it": "Crema", "fr": "Crème"},
       "ears": "#efd9b0",
       "body": "#efd9b0",
       "tail_tip": "#fff3dc",

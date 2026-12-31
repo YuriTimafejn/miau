@@ -2,7 +2,7 @@
   "name": "Labrador",
   "coats": [
     {
-      "name": "Amarelo",
+      "name": {"pt": "Amarelo", "en": "Yellow", "es": "Amarillo", "it": "Giallo", "fr": "Jaune"},
       "ears": "#dcab5c",
       "body": "#ecc47c",
       "tail_tip": "#ecc47c",
@@ -11,7 +11,7 @@
       "eyes": "#3b261c"
     },
     {
-      "name": "Preto",
+      "name": {"pt": "Preto", "en": "Black", "es": "Negro", "it": "Nero", "fr": "Noir"},
       "ears": "#35313c",
       "body": "#45414f",
       "tail_tip": "#45414f",
@@ -20,7 +20,7 @@
       "eyes": "#b07a34"
     },
     {
-      "name": "Chocolate",
+      "name": {"pt": "Chocolate", "en": "Chocolate", "es": "Chocolate", "it": "Cioccolato", "fr": "Chocolat"},
       "ears": "#5f3724",
       "body": "#7a4a32",
       "tail_tip": "#7a4a32",

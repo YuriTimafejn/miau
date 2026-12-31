@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::look::{Look, Pet, Preset};
 use crate::outfit::Outfit;
+use crate::text::Language;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -41,6 +42,8 @@ pub enum Choice {
     Style(Style),
     ClickThrough,
     Visible,
+    /// `None` follows the system.
+    Language(Option<Language>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -76,6 +79,8 @@ pub struct Settings {
     pub outfit: Outfit,
     /// Ids of the mods turned on. A mod starts off.
     pub mods: BTreeSet<String>,
+    /// Without it, the language of the system.
+    pub language: Option<Language>,
     pub click_through: bool,
     /// Top left corner of the window, in screen pixels.
     pub position: Option<(i32, i32)>,
@@ -97,6 +102,7 @@ impl Default for Settings {
             custom: None,
             outfit: Outfit::default(),
             mods: BTreeSet::new(),
+            language: None,
             click_through: false,
             position: None,
             visible: true,
@@ -173,6 +179,7 @@ impl Settings {
             Choice::Style(style) => self.style = style,
             Choice::ClickThrough => self.click_through = !self.click_through,
             Choice::Visible => self.visible = !self.visible,
+            Choice::Language(language) => self.language = language,
         }
     }
 
@@ -183,6 +190,7 @@ impl Settings {
             Choice::Style(style) => self.style == style,
             Choice::ClickThrough => self.click_through,
             Choice::Visible => self.visible,
+            Choice::Language(language) => self.language == language,
         }
     }
 
@@ -237,6 +245,18 @@ mod tests {
             assert!(settings.is_selected(new), "{new:?}");
             assert!(!settings.is_selected(old), "{old:?}");
         }
+    }
+
+    #[test]
+    fn a_chosen_language_is_saved_and_can_be_given_back_to_the_system() {
+        let mut settings = Settings::default();
+        assert!(settings.is_selected(Choice::Language(None)));
+        settings.apply(Choice::Language(Some(Language::Fr)));
+        let text = settings.to_json().unwrap();
+        let mut loaded = Settings::from_json(&text).unwrap();
+        assert!(loaded.is_selected(Choice::Language(Some(Language::Fr))));
+        loaded.apply(Choice::Language(None));
+        assert_eq!(loaded.language, None);
     }
 
     #[test]

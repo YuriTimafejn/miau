@@ -1,8 +1,8 @@
 {
-  "name": "Gorro",
+  "name": {"pt": "Gorro", "en": "Beanie", "es": "Gorro", "it": "Berretto", "fr": "Bonnet"},
   "slot": "head",
   "colors": [
-    { "key": "main", "label": "Gorro", "default": "#d94f4f" },
-    { "key": "trim", "label": "Barra e pompom", "default": "#ffffff" }
+    { "key": "main", "label": {"pt": "Gorro", "en": "Beanie", "es": "Gorro", "it": "Berretto", "fr": "Bonnet"}, "default": "#d94f4f" },
+    { "key": "trim", "label": {"pt": "Barra e pompom", "en": "Brim and pompom", "es": "Borde y pompón", "it": "Bordo e pompon", "fr": "Revers et pompon"}, "default": "#ffffff" }
   ]
 }

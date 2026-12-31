@@ -1,6 +1,8 @@
 //! Example mod in Rust: a caress puts a bow on the cat for one to two minutes.
 //! Events it does not know are ignored, so that newer versions of MiAu can add some.
 
+use std::collections::BTreeMap;
+
 use extism_pdk::{FnResult, Json, plugin_fn, var};
 use serde::{Deserialize, Serialize};
 
@@ -18,7 +20,7 @@ pub enum Event {
 #[derive(Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Command {
-    Say { text: String },
+    Say { text: BTreeMap<&'static str, &'static str> },
     Hearts,
     Wear { item: String },
     TakeOff { item: String },
@@ -39,7 +41,13 @@ pub fn on_event(Json(event): Json<Event>) -> FnResult<Json<Vec<Command>>> {
                 Command::Wear { item: BOW.into() },
                 Command::Hearts,
                 Command::Say {
-                    text: "Adorei! ♥".into(),
+                    text: BTreeMap::from([
+                        ("pt", "Adorei! ♥"),
+                        ("en", "Loved it! ♥"),
+                        ("es", "¡Me encantó! ♥"),
+                        ("it", "Che bello! ♥"),
+                        ("fr", "J'adore ! ♥"),
+                    ]),
                 },
             ]
         }
